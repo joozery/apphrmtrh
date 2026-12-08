@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../core/api.dart';
+import '../core/theme.dart';
 import '../core/ui.dart';
 
 const leaveTypes = {'annual': 'ลาพักร้อน', 'sick': 'ลาป่วย', 'personal': 'ลากิจ', 'other': 'ลาอื่นๆ'};
-const kindLabels = {'advance': 'เบิกเงินล่วงหน้า', 'certificate': 'ขอหนังสือรับรอง', 'slip': 'ขอสลิปย้อนหลัง', 'punch': 'แก้ไขเวลาลงเวลา'};
 
 class RequestsScreen extends StatefulWidget {
   const RequestsScreen({super.key});
@@ -14,7 +15,7 @@ class RequestsScreen extends StatefulWidget {
 
 class _RequestsScreenState extends State<RequestsScreen> {
   Map<String, dynamic>? _leaves;
-  List? _requests;
+  List<Map>? _requests;
   String? _error;
 
   @override
@@ -23,87 +24,167 @@ class _RequestsScreenState extends State<RequestsScreen> {
   Future<void> _load() async {
     try {
       final r = await Future.wait([Api.leaves(), Api.requests()]);
-      if (mounted) setState(() { _leaves = r[0] as Map<String, dynamic>; _requests = r[1] as List; _error = null; });
+      if (mounted) setState(() { _leaves = r[0] as Map<String, dynamic>; _requests = (r[1] as List).cast<Map>(); _error = null; });
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     }
   }
 
-  Future<void> _sheet(Widget form) async {
-    final done = await showModalBottomSheet<bool>(
-      context: context, isScrollControlled: true, showDragHandle: true,
-      builder: (_) => Padding(
-        padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.of(context).viewInsets.bottom + 20),
-        child: SingleChildScrollView(child: form),
-      ),
-    );
-    if (done == true) { _load(); if (mounted) toast(context, 'ส่งคำขอแล้ว'); }
+  Future<void> _open(Widget form) async {
+    if (await openSheet(context, form) == true) { _load(); if (mounted) toast(context, 'ส่งคำขอแล้ว'); }
   }
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-        length: 2,
-        child: Scaffold(
-          appBar: AppBar(title: const Text('คำขอ'), centerTitle: true, bottom: const TabBar(tabs: [Tab(text: 'การลา'), Tab(text: 'คำขออื่นๆ')])),
-          body: _error != null
-              ? Center(child: Text(_error!))
-              : _leaves == null
-                  ? const Center(child: CircularProgressIndicator())
-                  : TabBarView(children: [_leaveTab(), _requestTab()]),
-        ),
+        length: 3,
+        child: Column(children: [
+          const Align(alignment: Alignment.centerLeft, child: PageTitle('ลา / เบิก')),
+          const TabBar(tabs: [Tab(text: 'เบิกเงินล่วงหน้า'), Tab(text: 'ลางาน'), Tab(text: 'แก้เวลา')]),
+          Expanded(
+            child: _error != null
+                ? Center(child: Text(_error!))
+                : _leaves == null
+                    ? const Center(child: CircularProgressIndicator(color: brandInk))
+                    : TabBarView(children: [_advanceTab(), _leaveTab(), _fixTab()]),
+          ),
+        ]),
       );
+
+  Widget _list(List<Widget> children) => RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 24), children: children));
+  Widget _empty(String t) => Card(child: Padding(padding: const EdgeInsets.all(14), child: Text(t, style: const TextStyle(fontSize: 14, color: mutedText))));
+  Widget _row(String title, String sub, String status) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Card(child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+            if (sub.isNotEmpty) Text(sub, style: const TextStyle(fontSize: 12, color: mutedText)),
+          ])),
+          statusChip(status),
+        ]),
+      )));
+
+  Widget _advanceTab() {
+    final rows = _requests!.where((r) => r['kind'] == 'advance').toList();
+    return _list([
+      const InfoCallout('ยอดที่อนุมัติจะถูกหักจากเงินเดือนงวดนี้อัตโนมัติ'),
+      const SizedBox(height: 12),
+      FilledButton.icon(onPressed: () => _open(const _AdvanceForm()), icon: const Icon(LucideIcons.plus, size: 16), label: const Text('ขอเบิกเงิน')),
+      const SizedBox(height: 12),
+      if (rows.isEmpty) _empty('ยังไม่มีรายการเบิก'),
+      for (final r in rows) _row(baht(r['amount'] as num), [_d(r['createdAt']), if (r['note'] != null && '${r['note']}'.isNotEmpty) '${r['note']}'].join(' · '), '${r['status']}'),
+    ]);
+  }
+
+  Widget _fixTab() {
+    final rows = _requests!.where((r) => r['kind'] == 'punch').toList();
+    return _list([
+      const InfoCallout('ลืมสแกนหรือเวลาผิด? ส่งคำขอให้ HR แก้ไขเวลาเข้า-ออกงานย้อนหลังได้ไม่เกิน 30 วัน'),
+      const SizedBox(height: 12),
+      FilledButton.icon(onPressed: () => _open(const _FixForm()), icon: const Icon(LucideIcons.plus, size: 16), label: const Text('ขอแก้ไขเวลา')),
+      const SizedBox(height: 12),
+      if (rows.isEmpty) _empty('ยังไม่มีคำขอแก้ไขเวลา'),
+      for (final r in rows) _row('${r['fixIn']}${r['fixOut'] != null ? '–${r['fixOut']}' : ''}', [if (r['fixDate'] != null) '${r['fixDate']}', if (r['note'] != null) '${r['note']}'].join(' · '), '${r['status']}'),
+    ]);
+  }
+
+  String _d(dynamic iso) => '$iso'.substring(0, 10);
 
   Widget _leaveTab() {
     final quota = (_leaves!['quota'] as List).cast<Map>();
     final leaves = (_leaves!['leaves'] as List).cast<Map>();
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(padding: const EdgeInsets.all(16), children: [
-        FilledButton.icon(onPressed: () => _sheet(const _LeaveForm()), icon: const Icon(Icons.add), label: const Text('ขอลา')),
-        const SizedBox(height: 12),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final q in quota) SizedBox(
-            width: (MediaQuery.of(context).size.width - 40) / 2,
-            child: Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(leaveTypes[q['type']] ?? '${q['type']}', style: const TextStyle(color: Colors.black54)),
-              Text(q['quota'] == 0 ? 'ใช้แล้ว ${q['used']} วัน' : '${q['used']} / ${q['quota']} วัน', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-            ]))),
-          ),
-        ]),
-        const SizedBox(height: 16),
-        for (final l in leaves) Padding(padding: const EdgeInsets.only(bottom: 8), child: Card(child: ListTile(
-          title: Text('${leaveTypes[l['type']]} · ${l['days']} วัน'),
-          subtitle: Text('${l['startDate']} – ${l['endDate']}\n${l['reason']}'),
-          isThreeLine: true,
-          trailing: statusChip('${l['status']}'),
-        ))),
-        if (leaves.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('ยังไม่มีใบลา'))),
-      ]),
-    );
+    return _list([
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('สิทธิ์วันลาปีนี้', style: TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        for (final q in quota) Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [
+          Expanded(child: Text(leaveTypes['${q['type']}'] ?? '${q['type']}')),
+          Text(q['quota'] == 0 ? 'ใช้แล้ว ${q['used']} วัน' : 'เหลือ ${((q['quota'] as num) - (q['used'] as num)).clamp(0, 999)} / ${q['quota']} วัน', style: const TextStyle(fontWeight: FontWeight.w700)),
+        ])),
+      ]))),
+      const SizedBox(height: 12),
+      FilledButton.icon(onPressed: () => _open(const _LeaveForm()), icon: const Icon(LucideIcons.plus, size: 16), label: const Text('ขอลา')),
+      const SizedBox(height: 12),
+      if (leaves.isEmpty) _empty('ยังไม่มีใบลา'),
+      for (final l in leaves) _row('${leaveTypes[l['type']]} · ${l['days']} วัน', '${l['startDate']} – ${l['endDate']}  ${l['reason']}', '${l['status']}'),
+    ]);
+  }
+}
+
+Widget _sheetTitle(BuildContext c, String t) => Padding(padding: const EdgeInsets.only(bottom: 14), child: Text(t, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)));
+
+mixin _Submit<T extends StatefulWidget> on State<T> {
+  bool busy = false;
+  String? error;
+  Future<void> send(Future<void> Function() call) async {
+    setState(() { busy = true; error = null; });
+    try {
+      await call();
+      if (mounted) Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      setState(() => error = e.message);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
 
-  Widget _requestTab() {
-    final reqs = _requests!.cast<Map>();
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(padding: const EdgeInsets.all(16), children: [
-        FilledButton.icon(onPressed: () => _sheet(const _RequestForm()), icon: const Icon(Icons.add), label: const Text('สร้างคำขอ')),
+  Widget errorText() => error == null ? const SizedBox() : Padding(padding: const EdgeInsets.only(top: 10), child: Text(error!, style: const TextStyle(color: Color(0xFFCD2B31), fontSize: 13)));
+}
+
+class _AdvanceForm extends StatefulWidget {
+  const _AdvanceForm();
+  @override
+  State<_AdvanceForm> createState() => _AdvanceFormState();
+}
+
+class _AdvanceFormState extends State<_AdvanceForm> with _Submit {
+  final _amount = TextEditingController(), _note = TextEditingController();
+  @override
+  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _sheetTitle(context, 'ขอเบิกเงินล่วงหน้า'),
+        TextField(controller: _amount, keyboardType: TextInputType.number, decoration: const InputDecoration(hintText: 'จำนวนเงิน (บาท)')),
         const SizedBox(height: 12),
-        for (final r in reqs) Padding(padding: const EdgeInsets.only(bottom: 8), child: Card(child: ListTile(
-          title: Text(kindLabels[r['kind']] ?? '${r['kind']}'),
-          subtitle: Text([
-            if (r['amount'] != null) baht(r['amount']),
-            if (r['month'] != null) '${r['month']}',
-            if (r['fixDate'] != null) '${r['fixDate']}',
-            if (r['purpose'] != null) '${r['purpose']}',
-            if (r['note'] != null && '${r['note']}'.isNotEmpty) '${r['note']}',
-          ].join(' · ')),
-          trailing: statusChip('${r['status']}'),
-        ))),
-        if (reqs.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('ยังไม่มีคำขอ'))),
-      ]),
-    );
+        TextField(controller: _note, decoration: const InputDecoration(hintText: 'เหตุผล')),
+        errorText(),
+        const SizedBox(height: 16),
+        FilledButton(onPressed: busy ? null : () => send(() => Api.submitRequest({'kind': 'advance', 'amount': int.tryParse(_amount.text) ?? 0, 'note': _note.text})), child: Text(busy ? 'กำลังส่ง…' : 'ส่งคำขอ')),
+      ]);
+}
+
+class _FixForm extends StatefulWidget {
+  const _FixForm();
+  @override
+  State<_FixForm> createState() => _FixFormState();
+}
+
+class _FixFormState extends State<_FixForm> with _Submit {
+  DateTime _date = DateTime.now();
+  String _in = '08:30', _out = '';
+  final _reason = TextEditingController();
+
+  Future<void> _time(bool isIn) async {
+    final t = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 8, minute: 30));
+    if (t != null) setState(() { final s = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}'; isIn ? _in = s : _out = s; });
   }
+
+  @override
+  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _sheetTitle(context, 'ขอแก้ไขเวลาลงเวลา'),
+        OutlinedButton(onPressed: () async {
+          final d = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime.now().subtract(const Duration(days: 30)), lastDate: DateTime.now());
+          if (d != null) setState(() => _date = d);
+        }, child: Text(DateFormat('yyyy-MM-dd').format(_date))),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(child: OutlinedButton(onPressed: () => _time(true), child: Text('เข้า $_in'))),
+          const SizedBox(width: 8),
+          Expanded(child: OutlinedButton(onPressed: () => _time(false), child: Text(_out.isEmpty ? 'ออก (ถ้ามี)' : 'ออก $_out'))),
+        ]),
+        const SizedBox(height: 12),
+        TextField(controller: _reason, decoration: const InputDecoration(hintText: 'เหตุผล เช่น ลืมสแกนเข้างาน')),
+        errorText(),
+        const SizedBox(height: 16),
+        FilledButton(onPressed: busy ? null : () => send(() => Api.submitRequest({'kind': 'punch', 'date': DateFormat('yyyy-MM-dd').format(_date), 'checkIn': _in, 'checkOut': _out, 'reason': _reason.text})), child: Text(busy ? 'กำลังส่ง…' : 'ส่งคำขอ')),
+      ]);
 }
 
 class _LeaveForm extends StatefulWidget {
@@ -112,13 +193,10 @@ class _LeaveForm extends StatefulWidget {
   State<_LeaveForm> createState() => _LeaveFormState();
 }
 
-class _LeaveFormState extends State<_LeaveForm> {
-  String _type = 'annual';
-  DateTime _start = DateTime.now();
-  DateTime _end = DateTime.now();
+class _LeaveFormState extends State<_LeaveForm> with _Submit {
+  String _type = 'personal';
+  DateTime _start = DateTime.now(), _end = DateTime.now();
   final _reason = TextEditingController();
-  bool _busy = false;
-  String? _error;
   final _f = DateFormat('yyyy-MM-dd');
 
   Future<void> _pick(bool start) async {
@@ -127,27 +205,13 @@ class _LeaveFormState extends State<_LeaveForm> {
     setState(() { if (start) { _start = d; if (_end.isBefore(d)) _end = d; } else { _end = d; } });
   }
 
-  Future<void> _send() async {
-    setState(() { _busy = true; _error = null; });
-    try {
-      await Api.submitLeave({'type': _type, 'startDate': _f.format(_start), 'endDate': _f.format(_end), 'reason': _reason.text});
-      if (mounted) Navigator.pop(context, true);
-    } on ApiException catch (e) {
-      setState(() => _error = e.message);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('ขอลา', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-        const SizedBox(height: 12),
+        _sheetTitle(context, 'ขอลางาน'),
         DropdownButtonFormField<String>(
           initialValue: _type,
-          decoration: const InputDecoration(labelText: 'ประเภทการลา'),
           items: [for (final e in leaveTypes.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-          onChanged: (v) => setState(() => _type = v ?? 'annual'),
+          onChanged: (v) => setState(() => _type = v ?? 'personal'),
         ),
         const SizedBox(height: 12),
         Row(children: [
@@ -156,73 +220,9 @@ class _LeaveFormState extends State<_LeaveForm> {
           Expanded(child: OutlinedButton(onPressed: () => _pick(false), child: Text('ถึง ${_f.format(_end)}'))),
         ]),
         const SizedBox(height: 12),
-        TextField(controller: _reason, maxLines: 2, decoration: const InputDecoration(labelText: 'เหตุผล')),
-        if (_error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!, style: const TextStyle(color: Colors.red))),
+        TextField(controller: _reason, maxLines: 2, decoration: const InputDecoration(hintText: 'เหตุผล')),
+        errorText(),
         const SizedBox(height: 16),
-        FilledButton(onPressed: _busy ? null : _send, child: const Text('ส่งใบลา')),
-      ]);
-}
-
-class _RequestForm extends StatefulWidget {
-  const _RequestForm();
-  @override
-  State<_RequestForm> createState() => _RequestFormState();
-}
-
-class _RequestFormState extends State<_RequestForm> {
-  String _kind = 'advance';
-  String _cert = 'work';
-  final _amount = TextEditingController();
-  final _text = TextEditingController();
-  final _month = TextEditingController();
-  final _date = TextEditingController();
-  final _in = TextEditingController();
-  final _out = TextEditingController();
-  bool _busy = false;
-  String? _error;
-
-  Future<void> _send() async {
-    final body = <String, dynamic>{'kind': _kind};
-    switch (_kind) {
-      case 'advance': body.addAll({'amount': int.tryParse(_amount.text) ?? 0, 'note': _text.text});
-      case 'certificate': body.addAll({'certKind': _cert, 'purpose': _text.text});
-      case 'slip': body['month'] = _month.text.trim();
-      case 'punch': body.addAll({'date': _date.text.trim(), 'checkIn': _in.text.trim(), 'checkOut': _out.text.trim(), 'reason': _text.text});
-    }
-    setState(() { _busy = true; _error = null; });
-    try {
-      await Api.submitRequest(body);
-      if (mounted) Navigator.pop(context, true);
-    } on ApiException catch (e) {
-      setState(() => _error = e.message);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Widget _field(TextEditingController c, String label, {TextInputType? type}) =>
-      Padding(padding: const EdgeInsets.only(top: 12), child: TextField(controller: c, keyboardType: type, decoration: InputDecoration(labelText: label)));
-
-  @override
-  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('สร้างคำขอ', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-        const SizedBox(height: 12),
-        DropdownButtonFormField<String>(
-          initialValue: _kind,
-          decoration: const InputDecoration(labelText: 'ประเภทคำขอ'),
-          items: [for (final e in kindLabels.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-          onChanged: (v) => setState(() => _kind = v ?? 'advance'),
-        ),
-        if (_kind == 'advance') _field(_amount, 'จำนวนเงิน (บาท)', type: TextInputType.number),
-        if (_kind == 'certificate') Padding(padding: const EdgeInsets.only(top: 12), child: SegmentedButton<String>(
-          segments: const [ButtonSegment(value: 'work', label: Text('รับรองการทำงาน')), ButtonSegment(value: 'salary', label: Text('รับรองเงินเดือน'))],
-          selected: {_cert}, onSelectionChanged: (s) => setState(() => _cert = s.first),
-        )),
-        if (_kind == 'slip') _field(_month, 'เดือน (เช่น 2026-10)'),
-        if (_kind == 'punch') ...[_field(_date, 'วันที่ (YYYY-MM-DD)'), _field(_in, 'เวลาเข้า (HH:MM)'), _field(_out, 'เวลาออก (HH:MM)')],
-        if (_kind != 'slip') _field(_text, _kind == 'certificate' ? 'วัตถุประสงค์' : _kind == 'punch' ? 'เหตุผล' : 'หมายเหตุ'),
-        if (_error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!, style: const TextStyle(color: Colors.red))),
-        const SizedBox(height: 16),
-        FilledButton(onPressed: _busy ? null : _send, child: const Text('ส่งคำขอ')),
+        FilledButton(onPressed: busy ? null : () => send(() => Api.submitLeave({'type': _type, 'startDate': _f.format(_start), 'endDate': _f.format(_end), 'reason': _reason.text})), child: Text(busy ? 'กำลังส่ง…' : 'ส่งใบลา')),
       ]);
 }

@@ -47,14 +47,18 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Colors.white,
-        body: SafeArea(
+        body: Container(
+          decoration: const BoxDecoration(color: surface, gradient: RadialGradient(center: Alignment.topLeft, radius: 1.3, colors: [Color(0xFFFFF1A8), Color(0x00FFF1A8)], stops: [0, 0.62])),
+          child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(22, 16, 22, 24),
+              padding: const EdgeInsets.all(16),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 460),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                child: Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(28), boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 40, offset: Offset(0, 12))]),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   const Align(alignment: Alignment.centerLeft, child: WooBrand(height: 36)),
                   const SizedBox(height: 16),
                   ClipRRect(
@@ -87,9 +91,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 18),
                   FilledButton(onPressed: _busy ? null : _submit, child: Text(_busy ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่ระบบ')),
                 ]),
-              ),
+              )),
             ),
           ),
         ),
-      );
+      ));
 }

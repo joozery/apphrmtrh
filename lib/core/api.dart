@@ -63,6 +63,9 @@ class Api {
   static Future<Map<String, dynamic>> home() async => Map<String, dynamic>.from(await _send('GET', 'home'));
   static Future<Map<String, dynamic>> attendance(String month) async =>
       Map<String, dynamic>.from(await _send('GET', 'attendance?month=$month'));
+  static Future<Map<String, dynamic>> profile() async => Map<String, dynamic>.from(await _send('GET', 'profile'));
+  static String get avatarUrl => '$apiBase/api/v1/avatar';
+  static Map<String, String> get authHeaders => {'authorization': 'Bearer $_token'};
   static Future<Map<String, dynamic>> me() async => Map<String, dynamic>.from(await _send('GET', 'me'));
   static Future<Map<String, dynamic>> leaves() async => Map<String, dynamic>.from(await _send('GET', 'leaves'));
   static Future<void> submitLeave(Map<String, dynamic> body) => _send('POST', 'leaves', body);
