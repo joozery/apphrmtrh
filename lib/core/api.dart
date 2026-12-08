@@ -63,5 +63,16 @@ class Api {
   static Future<Map<String, dynamic>> home() async => Map<String, dynamic>.from(await _send('GET', 'home'));
   static Future<Map<String, dynamic>> attendance(String month) async =>
       Map<String, dynamic>.from(await _send('GET', 'attendance?month=$month'));
+  static Future<Map<String, dynamic>> me() async => Map<String, dynamic>.from(await _send('GET', 'me'));
+  static Future<Map<String, dynamic>> leaves() async => Map<String, dynamic>.from(await _send('GET', 'leaves'));
+  static Future<void> submitLeave(Map<String, dynamic> body) => _send('POST', 'leaves', body);
+  static Future<List> requests() async => (await _send('GET', 'requests'))['requests'] as List;
+  static Future<void> submitRequest(Map<String, dynamic> body) => _send('POST', 'requests', body);
+  static Future<List> payslips() async => (await _send('GET', 'payslips'))['payslips'] as List;
+  static Future<void> changePassword(String current, String next) async {
+    final data = await _send('POST', 'change-password', {'current': current, 'next': next});
+    _token = data['token'] as String;
+    await _storage.write(key: 'token', value: _token);
+  }
   static Future<void> punch(String type) => _send('POST', 'punch', {'type': type});
 }

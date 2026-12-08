@@ -38,11 +38,11 @@ class _LoginScreenState extends State<LoginScreen> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 420),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Container(
+                  Align(alignment: Alignment.centerLeft, child: Container(
                     width: 72, height: 72, alignment: Alignment.center,
                     decoration: BoxDecoration(color: brandYellow, borderRadius: BorderRadius.circular(20)),
                     child: const Icon(Icons.access_time_filled, size: 38, color: brandInk),
-                  ),
+                  )),
                   const SizedBox(height: 20),
                   Text('Tyre Space HR', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 4),
