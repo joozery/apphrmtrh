@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../core/theme.dart';
+import '../core/widgets.dart';
 import 'attendance_screen.dart';
 import 'home_screen.dart';
+import 'payslips_screen.dart';
 import 'profile_screen.dart';
 import 'requests_screen.dart';
 
@@ -11,19 +15,72 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> {
-  int _index = 0;
+  int _index = const int.fromEnvironment('DEV_TAB');
+  late final _pages = <Widget>[
+    HomeScreen(onGo: (i) => setState(() => _index = i)),
+    const RequestsScreen(),
+    const AttendanceScreen(),
+    const PayslipsScreen(),
+    const ProfileScreen(),
+  ];
+
+  static const _tabs = [
+    (LucideIcons.house, 'หน้าหลัก'),
+    (LucideIcons.clipboardList, 'ลา/เบิก'),
+    (LucideIcons.calendarClock, 'เวลางาน'),
+    (LucideIcons.fileText, 'เอกสาร'),
+    (LucideIcons.user, 'ข้อมูลฉัน'),
+  ];
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-        body: IndexedStack(index: _index, children: const [HomeScreen(), AttendanceScreen(), RequestsScreen(), ProfileScreen()]),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: (i) => setState(() => _index = i),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'หน้าแรก'),
-            NavigationDestination(icon: Icon(Icons.calendar_month_outlined), selectedIcon: Icon(Icons.calendar_month), label: 'การลงเวลา'),
-            NavigationDestination(icon: Icon(Icons.description_outlined), selectedIcon: Icon(Icons.description), label: 'คำขอ'),
-            NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'ฉัน'),
-          ],
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.of(context).padding.bottom;
+    return Scaffold(
+      body: Column(children: [
+        const AppHeader(),
+        Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: IndexedStack(index: _index, children: _pages))),
+      ]),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: lineColor))),
+        padding: EdgeInsets.only(bottom: bottom),
+        child: SizedBox(
+          height: 70,
+          child: Row(children: [
+            for (var i = 0; i < _tabs.length; i++) Expanded(child: _navItem(i)),
+          ]),
         ),
-      );
+      ),
+    );
+  }
+
+  Widget _navItem(int i) {
+    final active = i == _index;
+    final primary = i == 2;
+    final (icon, label) = _tabs[i];
+    return InkWell(
+      onTap: () => setState(() => _index = i),
+      child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+        if (primary)
+          Positioned(
+            top: -27,
+            child: Container(
+              width: 54, height: 54,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: active ? brandInk : brandYellow,
+                border: Border.all(color: surface, width: 4),
+                boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 10, offset: Offset(0, 4))],
+              ),
+              child: Icon(icon, size: 24, color: active ? brandYellow : brandInk),
+            ),
+          ),
+        Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+          if (!primary) Icon(icon, size: 21, color: active ? brandInk : mutedText),
+          const SizedBox(height: 3),
+          Text(label, style: TextStyle(fontSize: 12, fontWeight: active || primary ? FontWeight.w700 : FontWeight.w500, color: active || primary ? brandInk : mutedText)),
+          const SizedBox(height: 8),
+        ]),
+      ]),
+    );
+  }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../core/api.dart';
+import '../core/widgets.dart';
 
 class AttendanceScreen extends StatefulWidget {
   const AttendanceScreen({super.key});
@@ -36,7 +37,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         appBar: AppBar(
           title: Row(mainAxisSize: MainAxisSize.min, children: [
             IconButton(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left)),
-            Text(DateFormat('MMMM yyyy', 'th').format(_month)),
+            Text(thaiMonth(DateFormat('yyyy-MM').format(_month))),
             IconButton(onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right)),
           ]),
           centerTitle: true,
