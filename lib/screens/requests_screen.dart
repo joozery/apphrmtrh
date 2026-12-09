@@ -27,7 +27,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
       final r = await Future.wait([Api.leaves(), Api.requests()]);
       if (mounted) setState(() { _leaves = r[0] as Map<String, dynamic>; _requests = (r[1] as List).cast<Map>(); _error = null; });
       const sheet = String.fromEnvironment('DEV_SHEET'); // dev only
-      if (sheet.isNotEmpty && !_devOpened && mounted) { _devOpened = true; _open(sheet == 'leave' ? const _LeaveForm() : sheet == 'fix' ? const _FixForm() : const _AdvanceForm()); }
+      if (const ['leave', 'fix', 'advance'].contains(sheet) && !_devOpened && mounted) { _devOpened = true; _open(sheet == 'leave' ? const _LeaveForm() : sheet == 'fix' ? const _FixForm() : const _AdvanceForm()); }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     }

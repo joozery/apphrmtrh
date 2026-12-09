@@ -24,7 +24,11 @@ class _DocViewerState extends State<DocViewer> {
       final url = await Api.webLink(widget.path);
       final c = WebViewController()
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
-        ..setNavigationDelegate(NavigationDelegate(onPageFinished: (_) { if (mounted) setState(() => _loading = false); }))
+        ..setNavigationDelegate(NavigationDelegate(onPageFinished: (_) async {
+          // The web toolbar's Back / PDF buttons rely on browser history and a Capacitor plugin; the app has its own back arrow.
+          await _c?.runJavaScript("var t=document.querySelector('.print-toolbar'); if(t) t.style.setProperty('display','none','important');");
+          if (mounted) setState(() => _loading = false);
+        }))
         ..loadRequest(Uri.parse(url));
       if (mounted) setState(() => _c = c);
     } on ApiException catch (e) {
