@@ -4,7 +4,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'core/api.dart';
 import 'core/theme.dart';
-import 'core/widgets.dart';
 import 'screens/login_screen.dart';
 import 'screens/manager_shell.dart';
 import 'screens/shell.dart';
@@ -55,7 +54,7 @@ class TyreSpaceApp extends StatelessWidget {
       );
 }
 
-/// Black launch screen with the THR wordmark and a spinner.
+/// Black launch screen with the app icon artwork and a spinner.
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
   @override
@@ -65,8 +64,8 @@ class SplashScreen extends StatelessWidget {
         backgroundColor: Color(0xFF0B0B0B),
         body: Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            WooBrand(inverse: true, height: 64),
-            SizedBox(height: 32),
+            Image(image: AssetImage('assets/img/app-icon.png'), width: 168, height: 168),
+            SizedBox(height: 36),
             SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 3, color: brandYellow)),
           ]),
         ),
