@@ -84,7 +84,7 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Container(
             height: 104, color: const Color(0xFFFFF6C8),
             child: Stack(children: [
-              Positioned(right: 0, top: 0, bottom: 0, width: 115, child: Image.asset('assets/img/tyre-space-team.webp', fit: BoxFit.cover, alignment: const Alignment(0, -0.25))),
+              Positioned(right: 0, top: 0, bottom: 0, width: 115, child: Image.asset('assets/img/thr-team.webp', fit: BoxFit.cover, alignment: const Alignment(0, -0.25))),
               Positioned(right: 0, top: 0, bottom: 0, width: 115, child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFFFFF6C8), Color(0x00FFF6C8)], stops: [0, 0.5])))),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),

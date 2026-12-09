@@ -27,7 +27,7 @@ class TyreSpaceApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'Tyre Space HR',
+        title: 'THR',
         navigatorKey: navigatorKey,
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),

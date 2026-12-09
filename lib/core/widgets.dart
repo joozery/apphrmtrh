@@ -1,26 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../screens/notifications_screen.dart';
 import 'api.dart';
 import 'theme.dart';
 
-/// Logo + "HR" chip, same as the web WooBrand.
+/// THR logo (web WooBrand: the wordmark already contains "HR", no extra chip).
 class WooBrand extends StatelessWidget {
-  const WooBrand({super.key, this.inverse = false, this.height = 32});
+  const WooBrand({super.key, this.inverse = false, this.height = 40});
   final bool inverse;
   final double height;
   @override
-  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
-        SvgPicture.asset(inverse ? 'assets/img/tyre-space-logo-inverse.svg' : 'assets/img/tyre-space-logo.svg', height: height),
-        const SizedBox(width: 6),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 3),
-          child: Text('HR', style: GoogleFonts.notoSansThai(fontSize: height * 0.4, fontWeight: FontWeight.w800, color: inverse ? brandYellow : brandInk)),
-        ),
-      ]);
+  Widget build(BuildContext context) =>
+      SvgPicture.asset(inverse ? 'assets/img/thr-logo-inverse.svg' : 'assets/img/thr-logo.svg', height: height, semanticsLabel: 'THR');
 }
 
 /// Black rounded header with the logo and bell (web .employee-header).
@@ -40,7 +33,7 @@ class AppHeader extends StatelessWidget {
           boxShadow: [BoxShadow(color: Color(0x80000000), blurRadius: 24, offset: Offset(0, 8), spreadRadius: -12)],
         ),
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          const WooBrand(inverse: true),
+          const WooBrand(inverse: true, height: 36),
           if (trailing != null) Flexible(child: trailing!) else ValueListenableBuilder<int>(
             valueListenable: unreadNotices,
             builder: (context, n, _) => GestureDetector(

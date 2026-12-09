@@ -77,16 +77,16 @@ class _LoginScreenState extends State<LoginScreen> {
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(28), boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 40, offset: Offset(0, 12))]),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  const Align(alignment: Alignment.centerLeft, child: WooBrand(height: 36)),
+                  const Align(alignment: Alignment.centerLeft, child: WooBrand()),
                   const SizedBox(height: 16),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(16),
                     child: SizedBox(
                       height: 175,
                       child: Stack(fit: StackFit.expand, children: [
-                        Image.asset('assets/img/tyre-space-team.webp', fit: BoxFit.cover, alignment: const Alignment(0, -0.2)),
+                        Image.asset('assets/img/thr-team.webp', fit: BoxFit.cover, alignment: const Alignment(0, -0.2)),
                         const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0xB3000000), Color(0x00000000)]))),
-                        const Positioned(left: 14, bottom: 13, child: Text('พื้นที่ทำงานของทีมบน Work HR', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600))),
+                        const Positioned(left: 14, bottom: 13, child: Text('พื้นที่ทำงานของทีมบน THR', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600))),
                       ]),
                     ),
                   ),
