@@ -31,7 +31,8 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
   static const _card = BoxDecoration(color: Colors.white, borderRadius: BorderRadius.all(Radius.circular(16)), border: Border.fromBorderSide(BorderSide(color: Color(0xFFECECE8))));
   static const _muted = TextStyle(fontSize: 12, color: Color(0xFF6B6B66));
 
-  void _approvals(String tab) { approvalsTab.value = tab; managerGoTab.value = 1; }
+  void _approvals(String tab) { approvalsTab.value = tab; managerGoTab.value = 2; }
+  void _attendance(String filter) { attendanceFilter.value = filter; managerGoTab.value = 1; }
 
   Widget _head(String title, {String? link, VoidCallback? onLink, String? trailing}) => Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
         Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
@@ -39,15 +40,15 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
         if (trailing != null) Text(trailing, style: _muted),
       ]);
 
-  Widget _stat(String big, String? small, String label) => Expanded(
-        child: Column(children: [
+  Widget _stat(String big, String? small, String label, String filter) => Expanded(
+        child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => _attendance(filter), child: Column(children: [
           Text.rich(TextSpan(children: [
             TextSpan(text: big, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white, height: 1.1)),
             if (small != null) TextSpan(text: small, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0x80FFFFFF))),
           ])),
           const SizedBox(height: 2),
           Text(label, style: const TextStyle(fontSize: 11, color: Color(0xA6FFFFFF))),
-        ]),
+        ])),
       );
 
   Widget _hero(Map d) {
@@ -79,10 +80,10 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
           padding: const EdgeInsets.only(top: 14),
           decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0x1FFFFFFF)))),
           child: Row(children: [
-            _stat('$scanned', '/$working', 'สแกนแล้ว'),
-            _stat('${d['late']}', null, 'มาสาย'),
-            _stat('${d['missing']}', null, 'ยังไม่สแกน'),
-            _stat('${d['leave']}', null, 'ลา'),
+            _stat('$scanned', '/$working', 'สแกนแล้ว', 'all'),
+            _stat('${d['late']}', null, 'มาสาย', 'late'),
+            _stat('${d['missing']}', null, 'ยังไม่สแกน', 'absent'),
+            _stat('${d['leave']}', null, 'ลา', 'leave'),
           ]),
         ),
       ]),
@@ -135,30 +136,15 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
     );
   }
 
-  Widget _avatar(String name) => Container(
-        width: 38, height: 38, alignment: Alignment.center,
-        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFFFF3B0)),
-        child: Text(_initial(name), style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF7A5B00))),
-      );
-
-  /// First letter of the name after the title; a Thai leading vowel stays with the next character.
-  String _initial(String name) {
-    final n = name.replaceFirst(RegExp(r'^(นาย|นางสาว|นาง|น\.ส\.)'), '').trim();
-    if (n.isEmpty) return '?';
-    final c = n.runes.toList();
-    final lead = c.first >= 0x0E40 && c.first <= 0x0E44;
-    return String.fromCharCodes(lead && c.length > 1 ? c.take(2) : c.take(1));
-  }
-
   Widget _follow(List rows) => Container(
         padding: const EdgeInsets.all(14), decoration: _card,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _head('ควรติดตามวันนี้'),
+          _head('ควรติดตามวันนี้', link: 'ดูทั้งหมด', onLink: () => _attendance('late')),
           for (var i = 0; i < rows.length; i++) Container(
             margin: EdgeInsets.only(top: i == 0 ? 8 : 0), padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: i == 0 ? null : const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFF0F0EC)))),
             child: Row(children: [
-              _avatar(rows[i]['name'] as String), const SizedBox(width: 12),
+              InitialAvatar(rows[i]['name'] as String, size: 38), const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(rows[i]['name'] as String, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                 Text('${rows[i]['branch']} · ${rows[i]['checkIn'] != null ? 'เข้า ${rows[i]['checkIn']}' : 'ยังไม่สแกน'}', style: _muted),

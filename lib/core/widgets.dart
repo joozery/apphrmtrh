@@ -135,3 +135,29 @@ class AppNav extends StatelessWidget {
 /// Manager shell: switch tab (index) and optionally pick the approvals sub-tab (leave|requests|tasks).
 final managerGoTab = ValueNotifier<int?>(null);
 final approvalsTab = ValueNotifier<String?>(null);
+
+/// Attendance filter requested from the overview (all|present|late|absent|leave|off); the attendance screen consumes it.
+final attendanceFilter = ValueNotifier<String?>(null);
+
+/// Round initial avatar for a person without a photo (web StaffAvatar fallback).
+class InitialAvatar extends StatelessWidget {
+  const InitialAvatar(this.name, {super.key, this.size = 42});
+  final String name;
+  final double size;
+
+  /// First letter after the title; a Thai leading vowel (เ แ โ ใ ไ) stays with the next character.
+  static String initial(String name) {
+    final n = name.replaceFirst(RegExp(r'^(นาย|นางสาว|นาง|น\.ส\.)'), '').trim();
+    if (n.isEmpty) return '?';
+    final c = n.runes.toList();
+    final lead = c.first >= 0x0E40 && c.first <= 0x0E44;
+    return String.fromCharCodes(lead && c.length > 1 ? c.take(2) : c.take(1));
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size, height: size, alignment: Alignment.center,
+        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFFFF3B0)),
+        child: Text(initial(name), style: TextStyle(fontWeight: FontWeight.w800, color: const Color(0xFF7A5B00), fontSize: size * 0.4)),
+      );
+}
