@@ -18,7 +18,7 @@ class ApprovalsScreen extends StatefulWidget {
 }
 
 class _ApprovalsScreenState extends State<ApprovalsScreen> {
-  String _tab = const String.fromEnvironment('DEV_APPR', defaultValue: 'leave');
+  String _tab = 'leave';
   bool _done = false;
   Map<String, dynamic>? _data;
   String? _error;

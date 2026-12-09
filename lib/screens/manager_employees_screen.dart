@@ -23,8 +23,6 @@ class _ManagerEmployeesScreenState extends State<ManagerEmployeesScreen> {
   void initState() {
     super.initState();
     _load();
-    const dev = String.fromEnvironment('DEV_EMP'); // dev only: open an employee on launch
-    if (dev.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => Navigator.push(context, MaterialPageRoute(builder: (_) => dev == 'new' ? const ManagerEmployeeForm() : dev.startsWith('edit:') ? ManagerEmployeeForm(id: dev.substring(5)) : ManagerEmployeeScreen(id: dev))));
   }
 
   Future<void> _load() async {

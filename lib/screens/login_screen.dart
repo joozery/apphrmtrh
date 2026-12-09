@@ -5,9 +5,6 @@ import '../core/widgets.dart';
 import 'manager_shell.dart';
 import 'shell.dart';
 
-const _devCode = String.fromEnvironment('DEV_CODE');
-const _devPass = String.fromEnvironment('DEV_PASS');
-
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
   @override
@@ -19,18 +16,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final _password = TextEditingController();
   bool _busy = false;
   bool _hide = true;
-  bool _manager = const bool.fromEnvironment('DEV_MANAGER');
+  bool _manager = false;
   String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    if (_devCode.isNotEmpty) {
-      _code.text = _devCode;
-      _password.text = _devPass;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _submit());
-    }
-  }
 
   Future<void> _submit() async {
     setState(() { _busy = true; _error = null; });

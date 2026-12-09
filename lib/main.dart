@@ -12,9 +12,6 @@ final navigatorKey = GlobalKey<NavigatorState>();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('th');
-  if (const bool.fromEnvironment('DEV_LOGOUT')) await Api.logout(); // dev only
-  const devMgr = String.fromEnvironment('DEV_MGR_TOKEN'); // dev only
-  if (devMgr.isNotEmpty) await Api.devManagerToken(devMgr);
   final signedIn = await Api.loadToken();
   Api.onUnauthorized = () => navigatorKey.currentState
       ?.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);

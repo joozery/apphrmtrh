@@ -19,7 +19,6 @@ class _PayslipsScreenState extends State<PayslipsScreen> {
   List? _slips;
   List<Map> _reqs = [];
   String? _error;
-  bool _devOpened = false;
 
   @override
   void initState() { super.initState(); _load(); }
@@ -33,10 +32,6 @@ class _PayslipsScreenState extends State<PayslipsScreen> {
         _reqs = r[1].cast<Map>().where((e) => e['kind'] == 'slip' || e['kind'] == 'certificate').toList();
         _error = null;
       });
-      const dev = String.fromEnvironment('DEV_SHEET');
-      if (dev == 'cert' && !_devOpened) { _devOpened = true; _sheet(const _CertForm()); }
-      if (dev == 'slip' && !_devOpened) { _devOpened = true; _sheet(_SlipForm(months: _requestable)); }
-      if (dev == 'doc' && !_devOpened) { _devOpened = true; _open('สลิปเงินเดือน', '/print/slip/2026-12'); }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     }

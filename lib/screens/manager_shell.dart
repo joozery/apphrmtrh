@@ -16,7 +16,7 @@ class ManagerShell extends StatefulWidget {
 }
 
 class _ManagerShellState extends State<ManagerShell> {
-  int _index = const int.fromEnvironment('DEV_TAB');
+  int _index = 0;
 
   @override
   void initState() { super.initState(); managerGoTab.addListener(_go); }

@@ -26,13 +26,10 @@ class _RequestsScreenState extends State<RequestsScreen> {
     try {
       final r = await Future.wait([Api.leaves(), Api.requests()]);
       if (mounted) setState(() { _leaves = r[0] as Map<String, dynamic>; _requests = (r[1] as List).cast<Map>(); _error = null; });
-      const sheet = String.fromEnvironment('DEV_SHEET'); // dev only
-      if (const ['leave', 'fix', 'advance'].contains(sheet) && !_devOpened && mounted) { _devOpened = true; _open(sheet == 'leave' ? const _LeaveForm() : sheet == 'fix' ? const _FixForm() : const _AdvanceForm()); }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     }
   }
-  bool _devOpened = false;
 
   Future<void> _open(Widget form) async {
     if (await openSheet(context, form) == true) { _load(); if (mounted) toast(context, 'ส่งคำขอแล้ว'); }
@@ -41,7 +38,6 @@ class _RequestsScreenState extends State<RequestsScreen> {
   @override
   Widget build(BuildContext context) => DefaultTabController(
         length: 3,
-        initialIndex: const int.fromEnvironment('DEV_SUB'),
         child: Column(children: [
           const Align(alignment: Alignment.centerLeft, child: PageTitle('ลา / เบิก')),
           const TabBar(tabs: [Tab(text: 'เบิกเงินล่วงหน้า'), Tab(text: 'ลางาน'), Tab(text: 'แก้เวลา')]),

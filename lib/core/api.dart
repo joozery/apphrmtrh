@@ -29,14 +29,6 @@ class Api {
     return _token != null;
   }
 
-  /// Dev only: sign in as a manager with a pre-made token.
-  static Future<void> devManagerToken(String token) async {
-    _token = token; role = 'manager'; managerLabel = 'HR · ทดสอบ';
-    await _storage.write(key: 'token', value: token);
-    await _storage.write(key: 'role', value: role);
-    await _storage.write(key: 'mlabel', value: managerLabel);
-  }
-
   static Future<void> logout() async {
     _token = null;
     await _storage.delete(key: 'token');

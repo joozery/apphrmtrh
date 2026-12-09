@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 import '../core/api.dart';
-import 'notifications_screen.dart';
-import 'tasks_screen.dart';
-import 'calendar_screen.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../core/widgets.dart';
 import 'attendance_screen.dart';
@@ -18,17 +15,13 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> {
-  int _index = const int.fromEnvironment('DEV_TAB');
+  int _index = 0;
   @override
   void initState() {
     super.initState();
     goToTab.addListener(_onGoTab);
     refreshUnread();
     _checkMustChange();
-    const page = String.fromEnvironment('DEV_PAGE'); // dev only: open a pushed page on launch
-    if (page.isNotEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => Navigator.push(context, MaterialPageRoute(builder: (_) => page == 'tasks' ? const TasksScreen() : page == 'notices' ? const NotificationsScreen() : const CalendarScreen())));
-    }
   }
 
   void _onGoTab() {

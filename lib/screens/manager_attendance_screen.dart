@@ -23,7 +23,7 @@ class ManagerAttendanceScreen extends StatefulWidget {
 
 class _ManagerAttendanceScreenState extends State<ManagerAttendanceScreen> {
   String? _date;
-  String _filter = const String.fromEnvironment('DEV_ATT', defaultValue: 'all');
+  String _filter = 'all';
   Map<String, dynamic>? _d;
   String? _error;
 
