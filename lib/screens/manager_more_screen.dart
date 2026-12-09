@@ -5,9 +5,14 @@ import 'login_screen.dart';
 import 'manager_announcements_screen.dart';
 import 'manager_behalf_screen.dart';
 import 'manager_holidays_screen.dart';
+import 'manager_audit_screen.dart';
+import 'manager_documents_screen.dart';
 import 'manager_payroll_screen.dart';
+import 'manager_reports_screen.dart';
 import 'manager_settings_screen.dart';
+import 'manager_branches_screen.dart';
 import 'manager_tasks_screen.dart';
+import 'manager_users_screen.dart';
 
 class ManagerMoreScreen extends StatefulWidget {
   const ManagerMoreScreen({super.key});
@@ -23,7 +28,7 @@ class _MoreState extends State<ManagerMoreScreen> {
     if (dev.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => dev == 'hol' ? const ManagerHolidaysScreen() : dev == 'pay' ? const ManagerPayrollScreen() : dev == 'set' ? const ManagerSettingsScreen() : dev == 'task' ? const ManagerTasksScreen() : dev == 'newtask' ? const NewTaskScreen() : dev == 'behalf' ? const ManagerBehalfScreen() : const ManagerAnnouncementsScreen()));
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => dev == 'hol' ? const ManagerHolidaysScreen() : dev == 'rep' ? const ManagerReportsScreen() : dev == 'doc' ? const ManagerDocumentsScreen() : dev == 'audit' ? const ManagerAuditScreen() : dev == 'br' ? const ManagerBranchesScreen() : dev == 'usr' ? const ManagerUsersScreen() : dev == 'pay' ? const ManagerPayrollScreen() : dev == 'set' ? const ManagerSettingsScreen() : dev == 'task' ? const ManagerTasksScreen() : dev == 'newtask' ? const NewTaskScreen() : dev == 'behalf' ? const ManagerBehalfScreen() : const ManagerAnnouncementsScreen()));
       });
     }
   }
@@ -58,9 +63,12 @@ class _MoreState extends State<ManagerMoreScreen> {
           (LucideIcons.banknote, 'เงินเดือน', const ManagerPayrollScreen()),
           (LucideIcons.clipboardList, 'งานที่มอบหมาย', const ManagerTasksScreen()),
           (LucideIcons.userPen, 'บันทึกแทนพนักงาน', const ManagerBehalfScreen()),
+          (LucideIcons.fileSpreadsheet, 'รายงาน Excel', const ManagerReportsScreen()),
+          (LucideIcons.fileText, 'เอกสาร/หัวกระดาษ', const ManagerDocumentsScreen()),
           (LucideIcons.megaphone, 'ข่าวสาร', const ManagerAnnouncementsScreen()),
           (LucideIcons.calendarHeart, 'วันหยุดบริษัท', const ManagerHolidaysScreen()),
           (LucideIcons.settings, 'ตั้งค่า (เวลาทำงาน / สิทธิ์วันลา)', const ManagerSettingsScreen()),
+          if (Api.managerLabel.startsWith('ผู้บริหาร')) (LucideIcons.scrollText, 'ประวัติการใช้งาน', const ManagerAuditScreen()),
         ]),
         const SizedBox(height: 12),
         Container(
@@ -72,6 +80,6 @@ class _MoreState extends State<ManagerMoreScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        const Text('เมนูอื่นของฝั่ง HR (รายงาน Excel เอกสาร/หัวกระดาษ ประวัติการใช้งาน) ยังใช้ได้ที่เว็บ HR Dashboard', style: TextStyle(fontSize: 12, color: Color(0xFF6B6B66))),
+        const Text('การเชื่อมต่อ AI/Push/เครื่องสแกน ตั้งค่าที่ HR Dashboard', style: TextStyle(fontSize: 12, color: Color(0xFF6B6B66))),
       ]);
 }

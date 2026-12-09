@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/ui.dart';
+import 'manager_branches_screen.dart';
 import 'manager_forms.dart';
+import 'manager_users_screen.dart';
 
 const _quota = [('annual', 'ลาพักร้อน'), ('sick', 'ลาป่วย'), ('personal', 'ลากิจ'), ('other', 'ลาอื่นๆ')];
 
@@ -63,6 +65,16 @@ class _State extends State<ManagerSettingsScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Text(title, style: const TextStyle(fontWeight: FontWeight.w700)), const SizedBox(height: 10), ...children]),
       );
 
+  Widget _link(IconData icon, String label, Widget page) => GestureDetector(
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page)),
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(14),
+          decoration: mCard(),
+          child: Row(children: [Icon(icon, size: 20), const SizedBox(width: 12), Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600))), const Icon(Icons.chevron_right, color: mMuted)]),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) => SubPage(
         title: 'ตั้งค่า',
@@ -95,6 +107,8 @@ class _State extends State<ManagerSettingsScreen> {
                         child: Text(_busy == 'leaveQuota' ? 'กำลังบันทึก…' : 'บันทึก'),
                       ),
                     ]),
+                    _link(Icons.store_outlined, 'สาขาและอัตราค่าคอมมิชชัน', const ManagerBranchesScreen()),
+                    if (_exec) _link(Icons.manage_accounts_outlined, 'ผู้ใช้ Dashboard', const ManagerUsersScreen()),
                     if (_exec)
                       _card('สิทธิ์การมองเห็นเงินเดือน', [
                         CheckboxListTile(contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, value: _hrSees, onChanged: (v) => setState(() => _hrSees = v ?? true), title: const Text('ให้ HR เห็นตัวเลขเงินเดือน', style: TextStyle(fontSize: 14))),
@@ -104,7 +118,7 @@ class _State extends State<ManagerSettingsScreen> {
                           child: Text(_busy == 'permissions' ? 'กำลังบันทึก…' : 'บันทึก'),
                         ),
                       ]),
-                    const Text('สาขา ค่าคอมมิชชัน ผู้ใช้ Dashboard และการเชื่อมต่อ AI/Push/เครื่องสแกน ตั้งค่าที่ HR Dashboard', style: TextStyle(fontSize: 12, color: mMuted)),
+                    const Text('การเชื่อมต่อ AI/Push/เครื่องสแกน ตั้งค่าที่ HR Dashboard', style: TextStyle(fontSize: 12, color: mMuted)),
                   ]),
       );
 }

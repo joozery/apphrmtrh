@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
@@ -122,6 +123,52 @@ class Api {
   static Future<void> managerPayrollAct(Map<String, dynamic> body) => _send('POST', 'manager/payroll', body);
   static Future<Map<String, dynamic>> managerSettings() async => Map<String, dynamic>.from(await _send('GET', 'manager/settings'));
   static Future<void> managerSaveSettings(Map<String, dynamic> body) => _send('POST', 'manager/settings', body);
+
+  static Future<Map<String, dynamic>> managerAudit() async => Map<String, dynamic>.from(await _send('GET', 'manager/audit'));
+  static Future<List> managerBranches() async => (await _send('GET', 'manager/branches'))['rows'] as List;
+  static Future<void> managerSaveBranch(Map<String, dynamic> body) => _send('POST', 'manager/branches', body);
+  static Future<Map<String, dynamic>> managerUsers() async => Map<String, dynamic>.from(await _send('GET', 'manager/users'));
+  static Future<void> managerSaveUser(Map<String, dynamic> body) => _send('POST', 'manager/users', body);
+  static Future<void> managerDeleteUser(String id) => _send('DELETE', 'manager/users?id=${Uri.encodeQueryComponent(id)}');
+  static Future<Map<String, dynamic>> managerDocuments(String branch) async => Map<String, dynamic>.from(await _send('GET', 'manager/documents?branch=${Uri.encodeQueryComponent(branch)}'));
+  static Future<void> managerResetDocuments(String branch) => _send('DELETE', 'manager/documents?branch=${Uri.encodeQueryComponent(branch)}');
+  static String managerDocAssetUrl(String which, String branch, String v) => '$apiBase/api/v1/manager/documents/asset/$which?branch=${Uri.encodeQueryComponent(branch)}&v=$v';
+  static Future<void> managerSaveDocuments(Map<String, String> fields, {String? logoPath, String? signaturePath}) =>
+      _multipart('manager/documents', fields, {'logoFile': ?logoPath, 'signatureFile': ?signaturePath});
+  static Future<void> managerAttachProof(String id, String filePath) => _multipart('manager/proof', {'id': id}, {'file': filePath});
+
+  /// Downloads a monthly Excel report to a temp file and returns its path.
+  static Future<String> managerReport(String month, String type, String dir) async {
+    http.Response res;
+    try {
+      res = await http.get(Uri.parse('$apiBase/m/reports/export?month=$month&type=$type'), headers: {'authorization': 'Bearer $_token'}).timeout(const Duration(seconds: 60));
+    } catch (_) {
+      throw ApiException('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต', 0);
+    }
+    if (res.statusCode == 401) { await logout(); onUnauthorized?.call(); }
+    if (res.statusCode >= 400) throw ApiException(res.statusCode == 403 ? 'ไม่มีสิทธิ์ดาวน์โหลดรายงานนี้' : 'ดาวน์โหลดไม่สำเร็จ', res.statusCode);
+    final file = File('$dir/${type == 'all' ? 'report' : type}-$month.xlsx');
+    await file.writeAsBytes(res.bodyBytes);
+    return file.path;
+  }
+
+  static Future<void> _multipart(String path, Map<String, String> fields, Map<String, String> files) async {
+    final req = http.MultipartRequest('POST', Uri.parse('$apiBase/api/v1/$path'))
+      ..headers['authorization'] = 'Bearer $_token'
+      ..fields.addAll(fields);
+    for (final e in files.entries) { req.files.add(await http.MultipartFile.fromPath(e.key, e.value)); }
+    http.Response res;
+    try {
+      res = await http.Response.fromStream(await req.send().timeout(const Duration(seconds: 60)));
+    } catch (_) {
+      throw ApiException('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต', 0);
+    }
+    if (res.statusCode == 401) { await logout(); onUnauthorized?.call(); }
+    if (res.statusCode >= 400) {
+      final data = jsonDecode(utf8.decode(res.bodyBytes));
+      throw ApiException((data is Map ? data['error'] : null)?.toString() ?? 'เกิดข้อผิดพลาด', res.statusCode);
+    }
+  }
 
   static Future<Map<String, dynamic>> home() async => Map<String, dynamic>.from(await _send('GET', 'home'));
   static Future<Map<String, dynamic>> attendance(String month) async =>

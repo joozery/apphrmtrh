@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/theme.dart';
@@ -104,7 +105,7 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
     } else if (_tab == 'requests') {
       final k = r['kind'] as String;
       title = 'อนุมัติ${_reqKind[k]}?';
-      if (k == 'advance') hint = 'ยอดจะถูกหักจากเงินเดือนงวดนี้ แนบสลิปโอนได้ที่ HR Dashboard';
+      if (k == 'advance') hint = 'ยอดจะถูกหักจากเงินเดือนงวดนี้ แนบสลิปโอนได้หลังอนุมัติ (แท็บตัดสินแล้ว)';
       meta = _reqKind[k] ?? k;
       if (k == 'advance') kv.add(Text(baht(r['amount'] ?? 0), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)));
       if (k == 'slip') kv.add(Text('สลิปเดือน ${r['month'] != null ? thaiMonth(r['month']) : '–'}'));
@@ -134,6 +135,15 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
           if (pending) softBadge('รออนุมัติ', const Color(0xFFFFF3D0), const Color(0xFF9A6700)) else if (_tab == 'tasks') softBadge('เสร็จแล้ว', const Color(0xFFE4F6EC), const Color(0xFF218358)) else statusChip(status),
         ]),
         for (final w in kv) Padding(padding: const EdgeInsets.only(top: 10), child: w),
+        if (_tab == 'requests' && r['kind'] == 'advance' && status == 'approved')
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: OutlinedButton.icon(
+              onPressed: _busy ? null : () => _attach(r),
+              icon: const Icon(Icons.attach_file, size: 18),
+              label: Text(r['proof'] == true ? 'เปลี่ยนสลิปโอนเงิน (แนบแล้ว)' : 'แนบสลิปโอนเงิน'),
+            ),
+          ),
         if (pending) Padding(
           padding: const EdgeInsets.only(top: 10),
           child: Row(children: [
@@ -144,6 +154,20 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
         ),
       ]),
     );
+  }
+
+  Future<void> _attach(Map r) async {
+    final pick = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['jpg', 'jpeg', 'png', 'webp', 'pdf']);
+    if (pick.isEmpty || pick.first.path == null) return;
+    setState(() => _busy = true);
+    try {
+      await Api.managerAttachProof(r['id'] as String, pick.first.path!);
+      if (mounted) toast(context, 'แนบสลิปแล้ว พนักงานเปิดดูได้ในแอป');
+      await _load();
+    } on ApiException catch (e) {
+      if (mounted) toast(context, e.message);
+    }
+    if (mounted) setState(() => _busy = false);
   }
 
   Widget _meta(String t) => Padding(padding: const EdgeInsets.only(top: 1), child: Text(t, style: const TextStyle(fontSize: 12, color: Color(0xFF6B6B66))));
