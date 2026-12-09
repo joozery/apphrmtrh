@@ -105,12 +105,18 @@ class _ManagerEmployeeScreenState extends State<ManagerEmployeeScreen> {
           ]),
         ),
         const SizedBox(height: 14),
-        GridView.count(crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 2.3, padding: EdgeInsets.zero, children: [
-          _tile('มาทำงานเดือนนี้', s['worked'] as int, 'วัน', tone: const Color(0xFF15803D)),
-          _tile('มาสาย', s['late'] as int, '${s['lateMinutes']} นาทีรวม', tone: (s['late'] as int) > 0 ? const Color(0xFFA16207) : null),
-          _tile('ลา', s['leave'] as int, 'วัน'),
-          _tile('ขาดงาน', s['absent'] as int, 'วัน', tone: (s['absent'] as int) > 0 ? const Color(0xFFB42318) : null),
-        ]),
+        // Rows sized by their content (a fixed aspect ratio overflowed with larger text sizes).
+        IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(child: _tile('มาทำงานเดือนนี้', s['worked'] as int, 'วัน', tone: const Color(0xFF15803D))),
+          const SizedBox(width: 10),
+          Expanded(child: _tile('มาสาย', s['late'] as int, '${s['lateMinutes']} นาทีรวม', tone: (s['late'] as int) > 0 ? const Color(0xFFA16207) : null)),
+        ])),
+        const SizedBox(height: 10),
+        IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(child: _tile('ลา', s['leave'] as int, 'วัน')),
+          const SizedBox(width: 10),
+          Expanded(child: _tile('ขาดงาน', s['absent'] as int, 'วัน', tone: (s['absent'] as int) > 0 ? const Color(0xFFB42318) : null)),
+        ])),
         _box('ข้อมูลทั่วไป', _kv([
           ('เริ่มงาน', thaiDate(d['startDate'] as String)),
           ('อายุงาน', d['tenure'] as String),

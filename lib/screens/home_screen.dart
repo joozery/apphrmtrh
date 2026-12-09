@@ -131,15 +131,18 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 18),
         Text('สรุป${thaiMonth(d['month'] as String)}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         const SizedBox(height: 12),
-        GridView.count(
-          crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 8, crossAxisSpacing: 8, childAspectRatio: 2.1,
-          children: [
-            _stat('มาทำงาน', '${sum['worked']}', 'วัน', 'worked'),
-            _stat('มาสาย', '${sum['late']}', 'ครั้ง', 'late'),
-            _stat('ลา', '${sum['leave']}', 'วัน', 'leave'),
-            _stat('ขาด', '${sum['absent']}', 'วัน', 'absent'),
-          ],
-        ),
+        // Rows sized by their content (a fixed aspect ratio overflowed with larger text sizes).
+        IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(child: _stat('มาทำงาน', '${sum['worked']}', 'วัน', 'worked')),
+          const SizedBox(width: 8),
+          Expanded(child: _stat('มาสาย', '${sum['late']}', 'ครั้ง', 'late')),
+        ])),
+        const SizedBox(height: 8),
+        IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(child: _stat('ลา', '${sum['leave']}', 'วัน', 'leave')),
+          const SizedBox(width: 8),
+          Expanded(child: _stat('ขาด', '${sum['absent']}', 'วัน', 'absent')),
+        ])),
         const SizedBox(height: 18),
         // Payroll card
         Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -206,7 +209,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ));
 
   Widget _stat(String label, String value, String unit, String image) => Card(child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Color(0xFF41434A))),
