@@ -131,3 +131,7 @@ class AppNav extends StatelessWidget {
     );
   }
 }
+
+/// Manager shell: switch tab (index) and optionally pick the approvals sub-tab (leave|requests|tasks).
+final managerGoTab = ValueNotifier<int?>(null);
+final approvalsTab = ValueNotifier<String?>(null);

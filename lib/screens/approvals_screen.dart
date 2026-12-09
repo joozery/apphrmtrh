@@ -24,7 +24,10 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
   bool _busy = false;
 
   @override
-  void initState() { super.initState(); _load(); }
+  void initState() { super.initState(); approvalsTab.addListener(_onTab); _load(); }
+  @override
+  void dispose() { approvalsTab.removeListener(_onTab); super.dispose(); }
+  void _onTab() { final t = approvalsTab.value; if (t != null && mounted) { approvalsTab.value = null; _pick(t, false); } }
 
   Future<void> _load() async {
     try {
