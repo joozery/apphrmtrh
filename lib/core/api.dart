@@ -108,6 +108,10 @@ class Api {
   static Future<void> managerSaveHoliday(String date, String name) => _send('POST', 'manager/holidays', {'date': date, 'name': name});
   static Future<void> managerDeleteHoliday(String date) => _send('DELETE', 'manager/holidays?date=$date');
 
+  static Future<Map<String, dynamic>> managerTasks(String status) async => Map<String, dynamic>.from(await _send('GET', 'manager/tasks?status=$status'));
+  static Future<void> managerCreateTask(Map<String, dynamic> body) => _send('POST', 'manager/tasks', body);
+  static Future<void> managerCreateFor(Map<String, dynamic> body) => _send('POST', 'manager/create', body);
+
   static Future<Map<String, dynamic>> home() async => Map<String, dynamic>.from(await _send('GET', 'home'));
   static Future<Map<String, dynamic>> attendance(String month) async =>
       Map<String, dynamic>.from(await _send('GET', 'attendance?month=$month'));

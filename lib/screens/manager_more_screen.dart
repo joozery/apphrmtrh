@@ -3,7 +3,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../core/api.dart';
 import 'login_screen.dart';
 import 'manager_announcements_screen.dart';
+import 'manager_behalf_screen.dart';
 import 'manager_holidays_screen.dart';
+import 'manager_tasks_screen.dart';
 
 class ManagerMoreScreen extends StatefulWidget {
   const ManagerMoreScreen({super.key});
@@ -19,7 +21,7 @@ class _MoreState extends State<ManagerMoreScreen> {
     if (dev.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => dev == 'hol' ? const ManagerHolidaysScreen() : const ManagerAnnouncementsScreen()));
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => dev == 'hol' ? const ManagerHolidaysScreen() : dev == 'task' ? const ManagerTasksScreen() : dev == 'newtask' ? const NewTaskScreen() : dev == 'behalf' ? const ManagerBehalfScreen() : const ManagerAnnouncementsScreen()));
       });
     }
   }
@@ -51,6 +53,8 @@ class _MoreState extends State<ManagerMoreScreen> {
         Text(Api.managerLabel, style: const TextStyle(fontSize: 13, color: Color(0xFF6B6B66))),
         const SizedBox(height: 14),
         _menu(context, [
+          (LucideIcons.clipboardList, 'งานที่มอบหมาย', const ManagerTasksScreen()),
+          (LucideIcons.userPen, 'บันทึกแทนพนักงาน', const ManagerBehalfScreen()),
           (LucideIcons.megaphone, 'ข่าวสาร', const ManagerAnnouncementsScreen()),
           (LucideIcons.calendarHeart, 'วันหยุดบริษัท', const ManagerHolidaysScreen()),
         ]),
