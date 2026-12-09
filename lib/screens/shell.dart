@@ -4,7 +4,6 @@ import 'notifications_screen.dart';
 import 'tasks_screen.dart';
 import 'calendar_screen.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../core/theme.dart';
 import '../core/widgets.dart';
 import 'attendance_screen.dart';
 import 'home_screen.dart';
@@ -68,53 +67,12 @@ class _ShellState extends State<Shell> {
 
   @override
   Widget build(BuildContext context) {
-    final bottom = MediaQuery.of(context).padding.bottom;
     return Scaffold(
       body: Column(children: [
         const AppHeader(),
         Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: IndexedStack(index: _index, children: _pages))),
       ]),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: lineColor))),
-        padding: EdgeInsets.only(bottom: bottom),
-        child: SizedBox(
-          height: 70,
-          child: Row(children: [
-            for (var i = 0; i < _tabs.length; i++) Expanded(child: _navItem(i)),
-          ]),
-        ),
-      ),
-    );
-  }
-
-  Widget _navItem(int i) {
-    final active = i == _index;
-    final primary = i == 2;
-    final (icon, label) = _tabs[i];
-    return InkWell(
-      onTap: () => setState(() => _index = i),
-      child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-        if (primary)
-          Positioned(
-            top: -27,
-            child: Container(
-              width: 54, height: 54,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: active ? brandInk : brandYellow,
-                border: Border.all(color: surface, width: 4),
-                boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 10, offset: Offset(0, 4))],
-              ),
-              child: Icon(icon, size: 24, color: active ? brandYellow : brandInk),
-            ),
-          ),
-        Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-          if (!primary) Icon(icon, size: 21, color: active ? brandInk : mutedText),
-          const SizedBox(height: 3),
-          Text(label, style: TextStyle(fontSize: 12, fontWeight: active || primary ? FontWeight.w700 : FontWeight.w500, color: active || primary ? brandInk : mutedText)),
-          const SizedBox(height: 8),
-        ]),
-      ]),
+      bottomNavigationBar: AppNav(tabs: _tabs, index: _index, onTap: (i) => setState(() => _index = i), primary: 2),
     );
   }
 }

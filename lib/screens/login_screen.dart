@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
+import 'manager_shell.dart';
 import 'shell.dart';
 
 const _devCode = String.fromEnvironment('DEV_CODE');
@@ -18,6 +19,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _password = TextEditingController();
   bool _busy = false;
   bool _hide = true;
+  bool _manager = const bool.fromEnvironment('DEV_MANAGER');
   String? _error;
 
   @override
@@ -33,16 +35,31 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _submit() async {
     setState(() { _busy = true; _error = null; });
     try {
-      await Api.login(_code.text, _password.text);
-      refreshUnread();
+      if (_manager) {
+        await Api.loginManager(_code.text.trim(), _password.text);
+      } else {
+        await Api.login(_code.text, _password.text);
+        refreshUnread();
+      }
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const Shell()));
+      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => _manager ? const ManagerShell() : const Shell()));
     } on ApiException catch (e) {
       setState(() => _error = e.message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  Widget _tab(String label, bool on) => Expanded(
+        child: GestureDetector(
+          onTap: () => setState(() { _manager = label != 'พนักงาน'; _error = null; _code.clear(); _password.clear(); }),
+          child: Container(
+            height: 38, alignment: Alignment.center,
+            decoration: BoxDecoration(color: on ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(9), boxShadow: on ? const [BoxShadow(color: Color(0x1F000000), blurRadius: 3, offset: Offset(0, 1))] : null),
+            child: Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: on ? brandInk : mutedText)),
+          ),
+        ),
+      );
 
   Widget _label(String t) => Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(t, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)));
 
@@ -76,10 +93,17 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 22),
                   const Text('เข้าสู่ระบบ', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, height: 1.2)),
                   const SizedBox(height: 9),
-                  const Text('ใช้รหัสพนักงานและรหัสผ่านที่ฝ่ายบุคคลให้ไว้', style: TextStyle(color: mutedText)),
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(color: const Color(0xFFF2F2EE), borderRadius: BorderRadius.circular(12)),
+                    child: Row(children: [_tab('พนักงาน', !_manager), _tab('HR / ผู้บริหาร', _manager)]),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(_manager ? 'ใช้บัญชีเดียวกับ HR Dashboard' : 'ใช้รหัสพนักงานและรหัสผ่านที่ฝ่ายบุคคลให้ไว้', style: const TextStyle(color: mutedText)),
                   const SizedBox(height: 20),
-                  _label('รหัสพนักงาน'),
-                  TextField(controller: _code, textCapitalization: TextCapitalization.characters, autocorrect: false, decoration: const InputDecoration(hintText: 'เช่น EMP001')),
+                  _label(_manager ? 'ชื่อผู้ใช้' : 'รหัสพนักงาน'),
+                  TextField(controller: _code, textCapitalization: _manager ? TextCapitalization.none : TextCapitalization.characters, autocorrect: false, decoration: InputDecoration(hintText: _manager ? null : 'เช่น EMP001')),
                   const SizedBox(height: 14),
                   _label('รหัสผ่าน'),
                   TextField(

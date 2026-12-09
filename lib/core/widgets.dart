@@ -25,8 +25,10 @@ class WooBrand extends StatelessWidget {
 
 /// Black rounded header with the logo and bell (web .employee-header).
 class AppHeader extends StatelessWidget {
-  const AppHeader({super.key, this.onBell});
+  const AppHeader({super.key, this.onBell, this.trailing});
   final VoidCallback? onBell;
+  /// Replaces the bell (the manager app shows a role pill instead).
+  final Widget? trailing;
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light,
@@ -39,7 +41,7 @@ class AppHeader extends StatelessWidget {
         ),
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           const WooBrand(inverse: true),
-          ValueListenableBuilder<int>(
+          if (trailing != null) Flexible(child: trailing!) else ValueListenableBuilder<int>(
             valueListenable: unreadNotices,
             builder: (context, n, _) => GestureDetector(
               onTap: onBell ?? () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())).then((_) => refreshUnread()),
@@ -83,3 +85,56 @@ Future<void> refreshUnread() async {
 
 /// Set to a tab index to ask the Shell to switch tabs (used by notification taps).
 final goToTab = ValueNotifier<int?>(null);
+
+const _shortMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+/// "9 ธ.ค. 2569" from "2026-12-09".
+String thaiShort(String ymd) {
+  final d = DateTime.parse(ymd);
+  return '${d.day} ${_shortMonths[d.month - 1]} ${d.year + 543}';
+}
+
+/// Bottom navigation shared by the employee and manager shells (web .app-nav): one raised yellow centre button.
+class AppNav extends StatelessWidget {
+  const AppNav({super.key, required this.tabs, required this.index, required this.onTap, this.primary});
+  final List<(IconData, String)> tabs;
+  final int index;
+  final ValueChanged<int> onTap;
+  final int? primary;
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: lineColor))),
+        padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom),
+        child: SizedBox(height: 70, child: Row(children: [for (var i = 0; i < tabs.length; i++) Expanded(child: _item(i))])),
+      );
+
+  Widget _item(int i) {
+    final active = i == index;
+    final isPrimary = i == primary;
+    final (icon, label) = tabs[i];
+    return InkWell(
+      onTap: () => onTap(i),
+      child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+        if (isPrimary)
+          Positioned(
+            top: -27,
+            child: Container(
+              width: 54, height: 54,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: active ? brandInk : brandYellow,
+                border: Border.all(color: surface, width: 4),
+                boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 10, offset: Offset(0, 4))],
+              ),
+              child: Icon(icon, size: 24, color: active ? brandYellow : brandInk),
+            ),
+          ),
+        Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+          if (!isPrimary) Icon(icon, size: 21, color: active ? brandInk : mutedText),
+          const SizedBox(height: 3),
+          Text(label, style: TextStyle(fontSize: 12, fontWeight: active || isPrimary ? FontWeight.w700 : FontWeight.w500, color: active || isPrimary ? brandInk : mutedText)),
+          const SizedBox(height: 8),
+        ]),
+      ]),
+    );
+  }
+}

@@ -15,16 +15,32 @@ class ApiException implements Exception {
 
 class Api {
   static String? _token;
+  /// 'employee' or 'manager' (HR / executive); decides which app shell opens.
+  static String role = 'employee';
+  /// e.g. "HR · ชื่อ" for the manager header pill.
+  static String managerLabel = '';
   static void Function()? onUnauthorized;
 
   static Future<bool> loadToken() async {
     _token = await _storage.read(key: 'token');
+    role = await _storage.read(key: 'role') ?? 'employee';
+    managerLabel = await _storage.read(key: 'mlabel') ?? '';
     return _token != null;
+  }
+
+  /// Dev only: sign in as a manager with a pre-made token.
+  static Future<void> devManagerToken(String token) async {
+    _token = token; role = 'manager'; managerLabel = 'HR · ทดสอบ';
+    await _storage.write(key: 'token', value: token);
+    await _storage.write(key: 'role', value: role);
+    await _storage.write(key: 'mlabel', value: managerLabel);
   }
 
   static Future<void> logout() async {
     _token = null;
     await _storage.delete(key: 'token');
+    await _storage.delete(key: 'role');
+    await _storage.delete(key: 'mlabel');
   }
 
   static Future<dynamic> _send(String method, String path, [Map<String, dynamic>? body]) async {
@@ -56,9 +72,26 @@ class Api {
   static Future<bool> login(String code, String password) async {
     final data = await _send('POST', 'auth/login', {'employeeCode': code, 'password': password});
     _token = data['token'] as String;
+    role = 'employee';
     await _storage.write(key: 'token', value: _token);
+    await _storage.write(key: 'role', value: role);
     return data['mustChangePassword'] == true;
   }
+
+  static Future<void> loginManager(String username, String password) async {
+    final data = await _send('POST', 'manager/login', {'username': username, 'password': password});
+    _token = data['token'] as String;
+    role = 'manager';
+    managerLabel = '${data['role'] == 'executive' ? 'ผู้บริหาร' : 'HR'} · ${data['name']}';
+    await _storage.write(key: 'token', value: _token);
+    await _storage.write(key: 'role', value: role);
+    await _storage.write(key: 'mlabel', value: managerLabel);
+  }
+
+  static Future<Map<String, dynamic>> managerApprovals(String tab, bool done) async =>
+      Map<String, dynamic>.from(await _send('GET', 'manager/approvals?tab=$tab&done=${done ? 1 : 0}'));
+  static Future<void> managerDecide(String kind, String id, String decision, String note) =>
+      _send('POST', 'manager/decide', {'kind': kind, 'id': id, 'decision': decision, 'note': note});
 
   static Future<Map<String, dynamic>> home() async => Map<String, dynamic>.from(await _send('GET', 'home'));
   static Future<Map<String, dynamic>> attendance(String month) async =>
