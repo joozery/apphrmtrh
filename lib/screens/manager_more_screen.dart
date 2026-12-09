@@ -5,6 +5,8 @@ import 'login_screen.dart';
 import 'manager_announcements_screen.dart';
 import 'manager_behalf_screen.dart';
 import 'manager_holidays_screen.dart';
+import 'manager_payroll_screen.dart';
+import 'manager_settings_screen.dart';
 import 'manager_tasks_screen.dart';
 
 class ManagerMoreScreen extends StatefulWidget {
@@ -21,7 +23,7 @@ class _MoreState extends State<ManagerMoreScreen> {
     if (dev.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => dev == 'hol' ? const ManagerHolidaysScreen() : dev == 'task' ? const ManagerTasksScreen() : dev == 'newtask' ? const NewTaskScreen() : dev == 'behalf' ? const ManagerBehalfScreen() : const ManagerAnnouncementsScreen()));
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => dev == 'hol' ? const ManagerHolidaysScreen() : dev == 'pay' ? const ManagerPayrollScreen() : dev == 'set' ? const ManagerSettingsScreen() : dev == 'task' ? const ManagerTasksScreen() : dev == 'newtask' ? const NewTaskScreen() : dev == 'behalf' ? const ManagerBehalfScreen() : const ManagerAnnouncementsScreen()));
       });
     }
   }
@@ -53,10 +55,12 @@ class _MoreState extends State<ManagerMoreScreen> {
         Text(Api.managerLabel, style: const TextStyle(fontSize: 13, color: Color(0xFF6B6B66))),
         const SizedBox(height: 14),
         _menu(context, [
+          (LucideIcons.banknote, 'เงินเดือน', const ManagerPayrollScreen()),
           (LucideIcons.clipboardList, 'งานที่มอบหมาย', const ManagerTasksScreen()),
           (LucideIcons.userPen, 'บันทึกแทนพนักงาน', const ManagerBehalfScreen()),
           (LucideIcons.megaphone, 'ข่าวสาร', const ManagerAnnouncementsScreen()),
           (LucideIcons.calendarHeart, 'วันหยุดบริษัท', const ManagerHolidaysScreen()),
+          (LucideIcons.settings, 'ตั้งค่า (เวลาทำงาน / สิทธิ์วันลา)', const ManagerSettingsScreen()),
         ]),
         const SizedBox(height: 12),
         Container(
@@ -68,6 +72,6 @@ class _MoreState extends State<ManagerMoreScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        const Text('เมนูอื่นของฝั่ง HR (เงินเดือน มอบหมายงาน รายงาน ตั้งค่า) ยังใช้ได้ที่เว็บ HR Dashboard', style: TextStyle(fontSize: 12, color: Color(0xFF6B6B66))),
+        const Text('เมนูอื่นของฝั่ง HR (รายงาน Excel เอกสาร/หัวกระดาษ ประวัติการใช้งาน) ยังใช้ได้ที่เว็บ HR Dashboard', style: TextStyle(fontSize: 12, color: Color(0xFF6B6B66))),
       ]);
 }

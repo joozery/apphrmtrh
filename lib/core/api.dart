@@ -118,6 +118,11 @@ class Api {
   static Future<void> managerSaveEmployee(String? id, Map<String, dynamic> body) => id == null ? _send('POST', 'manager/employees', body) : _send('PUT', 'manager/employees/$id/edit', body);
   static Future<void> managerResetPassword(String id, String password) => _send('POST', 'manager/employees/$id/password', {'password': password});
 
+  static Future<Map<String, dynamic>> managerPayroll(String month) async => Map<String, dynamic>.from(await _send('GET', 'manager/payroll?month=$month'));
+  static Future<void> managerPayrollAct(Map<String, dynamic> body) => _send('POST', 'manager/payroll', body);
+  static Future<Map<String, dynamic>> managerSettings() async => Map<String, dynamic>.from(await _send('GET', 'manager/settings'));
+  static Future<void> managerSaveSettings(Map<String, dynamic> body) => _send('POST', 'manager/settings', body);
+
   static Future<Map<String, dynamic>> home() async => Map<String, dynamic>.from(await _send('GET', 'home'));
   static Future<Map<String, dynamic>> attendance(String month) async =>
       Map<String, dynamic>.from(await _send('GET', 'attendance?month=$month'));
