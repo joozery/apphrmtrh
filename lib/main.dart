@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'core/api.dart';
 import 'core/theme.dart';
+import 'core/widgets.dart';
 import 'screens/login_screen.dart';
 import 'screens/manager_shell.dart';
 import 'screens/shell.dart';
@@ -11,16 +13,22 @@ final navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await initializeDateFormatting('th');
-  final signedIn = await Api.loadToken();
   Api.onUnauthorized = () => navigatorKey.currentState
       ?.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
-  runApp(TyreSpaceApp(signedIn: signedIn));
+  runApp(const TyreSpaceApp());
+}
+
+/// Startup work shown behind the splash: locale data + stored session. Kept on screen at least 1.2s so it never flashes.
+Future<bool> _boot() async {
+  final results = await Future.wait([
+    () async { await initializeDateFormatting('th'); return Api.loadToken(); }(),
+    Future<void>.delayed(const Duration(milliseconds: 1200)),
+  ]);
+  return results[0] as bool;
 }
 
 class TyreSpaceApp extends StatelessWidget {
-  const TyreSpaceApp({super.key, required this.signedIn});
-  final bool signedIn;
+  const TyreSpaceApp({super.key});
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -31,6 +39,36 @@ class TyreSpaceApp extends StatelessWidget {
         locale: const Locale('th'),
         supportedLocales: const [Locale('th')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: !signedIn ? const LoginScreen() : Api.role == 'manager' ? const ManagerShell() : const Shell(),
+        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(value: SystemUiOverlayStyle.dark, child: child!),
+        home: FutureBuilder<bool>(
+          future: _boot(),
+          builder: (context, snap) => AnimatedSwitcher(
+            duration: const Duration(milliseconds: 350),
+            child: !snap.hasData
+                ? const SplashScreen(key: ValueKey('splash'))
+                : KeyedSubtree(
+                    key: const ValueKey('app'),
+                    child: !snap.data! ? const LoginScreen() : Api.role == 'manager' ? const ManagerShell() : const Shell(),
+                  ),
+          ),
+        ),
       );
+}
+
+/// Black launch screen with the THR wordmark and a spinner.
+class SplashScreen extends StatelessWidget {
+  const SplashScreen({super.key});
+  @override
+  Widget build(BuildContext context) => const AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Scaffold(
+        backgroundColor: Color(0xFF0B0B0B),
+        body: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            WooBrand(inverse: true, height: 64),
+            SizedBox(height: 32),
+            SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 3, color: brandYellow)),
+          ]),
+        ),
+      ));
 }
