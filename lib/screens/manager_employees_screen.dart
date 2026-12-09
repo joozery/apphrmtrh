@@ -3,6 +3,7 @@ import '../core/api.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
 import '../core/widgets.dart';
+import 'manager_employee_form.dart';
 import 'manager_employee_screen.dart';
 
 /// Active staff list with search and branch filter (web /m/employees).
@@ -23,7 +24,7 @@ class _ManagerEmployeesScreenState extends State<ManagerEmployeesScreen> {
     super.initState();
     _load();
     const dev = String.fromEnvironment('DEV_EMP'); // dev only: open an employee on launch
-    if (dev.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => Navigator.push(context, MaterialPageRoute(builder: (_) => ManagerEmployeeScreen(id: dev))));
+    if (dev.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => Navigator.push(context, MaterialPageRoute(builder: (_) => dev == 'new' ? const ManagerEmployeeForm() : dev.startsWith('edit:') ? ManagerEmployeeForm(id: dev.substring(5)) : ManagerEmployeeScreen(id: dev))));
   }
 
   Future<void> _load() async {
@@ -53,7 +54,17 @@ class _ManagerEmployeesScreenState extends State<ManagerEmployeesScreen> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 24), children: [
-        const Text('พนักงาน', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+        Row(children: [
+          const Expanded(child: Text('พนักงาน', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800))),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+            onPressed: () async {
+              final ok = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => const ManagerEmployeeForm()));
+              if (ok == true) _load();
+            },
+            child: const Text('+ เพิ่ม'),
+          ),
+        ]),
         Padding(padding: const EdgeInsets.only(top: 2, bottom: 14), child: Text(d == null ? '' : '${d['total']} คนที่ทำงานอยู่', style: const TextStyle(fontSize: 13, color: Color(0xFF6B6B66)))),
         TextField(controller: _q, textInputAction: TextInputAction.search, onSubmitted: (_) => _load(), decoration: const InputDecoration(hintText: 'ค้นหาชื่อ รหัส หรือตำแหน่ง')),
         const SizedBox(height: 12),

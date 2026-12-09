@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'manager_employee_form.dart';
 import '../core/api.dart';
 import '../core/ui.dart';
 import '../core/widgets.dart';
@@ -68,18 +69,12 @@ class _ManagerEmployeeScreenState extends State<ManagerEmployeeScreen> {
     final d = _d;
     return SubPage(
       title: 'ข้อมูลพนักงาน',
-      trailing: _pill(),
+      trailing: managerPill(),
       child: _error != null
           ? Center(child: Text(_error!, style: const TextStyle(color: Color(0xFFA32B39))))
           : d == null ? const Center(child: CircularProgressIndicator()) : _body(d),
     );
   }
-
-  Widget _pill() => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(999), border: Border.all(color: const Color(0x2EFFFFFF))),
-        child: Text(Api.managerLabel, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
-      );
 
   Widget _body(Map d) {
     final s = d['summary'] as Map, used = d['leaveUsed'] as Map;
@@ -87,6 +82,16 @@ class _ManagerEmployeeScreenState extends State<ManagerEmployeeScreen> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 24), children: [
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: () async {
+              final ok = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => ManagerEmployeeForm(id: widget.id)));
+              if (ok == true) _load();
+            },
+            child: const Text('แก้ไขข้อมูล'),
+          ),
+        ),
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFF0E6A8)), gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFF7CC), Colors.white])),

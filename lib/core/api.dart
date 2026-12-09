@@ -55,6 +55,8 @@ class Api {
               ? http.get(uri, headers: headers)
               : method == 'DELETE'
                   ? http.delete(uri, headers: headers)
+                  : method == 'PUT'
+                      ? http.put(uri, headers: headers, body: jsonEncode(body ?? {}))
                   : http.post(uri, headers: headers, body: jsonEncode(body ?? {})))
           .timeout(const Duration(seconds: 20));
     } catch (_) {
@@ -111,6 +113,10 @@ class Api {
   static Future<Map<String, dynamic>> managerTasks(String status) async => Map<String, dynamic>.from(await _send('GET', 'manager/tasks?status=$status'));
   static Future<void> managerCreateTask(Map<String, dynamic> body) => _send('POST', 'manager/tasks', body);
   static Future<void> managerCreateFor(Map<String, dynamic> body) => _send('POST', 'manager/create', body);
+
+  static Future<Map<String, dynamic>> managerEmployeeForm(String id) async => Map<String, dynamic>.from(await _send('GET', 'manager/employees/$id/edit'));
+  static Future<void> managerSaveEmployee(String? id, Map<String, dynamic> body) => id == null ? _send('POST', 'manager/employees', body) : _send('PUT', 'manager/employees/$id/edit', body);
+  static Future<void> managerResetPassword(String id, String password) => _send('POST', 'manager/employees/$id/password', {'password': password});
 
   static Future<Map<String, dynamic>> home() async => Map<String, dynamic>.from(await _send('GET', 'home'));
   static Future<Map<String, dynamic>> attendance(String month) async =>
