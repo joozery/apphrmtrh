@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'theme.dart';
+import 'widgets.dart';
 
 void toast(BuildContext c, String m) => ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(m)));
 
@@ -60,3 +61,25 @@ Future<bool?> openSheet(BuildContext context, Widget form) => showModalBottomShe
 
 const cardGap = SizedBox(height: 8);
 Color get ink => brandInk;
+
+/// A pushed page (not a tab): shared dark header, back arrow + title, then the body.
+class SubPage extends StatelessWidget {
+  const SubPage({super.key, required this.title, required this.child});
+  final String title;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: surface,
+        body: Column(children: [
+          const AppHeader(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 12, 16, 0),
+            child: Row(children: [
+              IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_ios_new, size: 18)),
+              Expanded(child: Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
+            ]),
+          ),
+          Expanded(child: child),
+        ]),
+      );
+}

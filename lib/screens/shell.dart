@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'tasks_screen.dart';
+import 'calendar_screen.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -16,6 +18,15 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   int _index = const int.fromEnvironment('DEV_TAB');
+  @override
+  void initState() {
+    super.initState();
+    const page = String.fromEnvironment('DEV_PAGE'); // dev only: open a pushed page on launch
+    if (page.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => Navigator.push(context, MaterialPageRoute(builder: (_) => page == 'tasks' ? const TasksScreen() : const CalendarScreen())));
+    }
+  }
+
   late final _pages = <Widget>[
     HomeScreen(onGo: (i) => setState(() => _index = i)),
     const RequestsScreen(),

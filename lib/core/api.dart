@@ -77,5 +77,9 @@ class Api {
     _token = data['token'] as String;
     await _storage.write(key: 'token', value: _token);
   }
+  static Future<Map<String, dynamic>> tasks() async => Map<String, dynamic>.from(await _send('GET', 'tasks'));
+  static Future<void> setTaskStatus(String id, String status, [String note = '']) => _send('POST', 'tasks/status', {'id': id, 'status': status, 'note': note});
+  static Future<void> saveReport(String text) => _send('POST', 'tasks/report', {'text': text});
+  static Future<Map<String, dynamic>> calendar(String month) async => Map<String, dynamic>.from(await _send('GET', 'calendar?m=$month'));
   static Future<void> punch(String type) => _send('POST', 'punch', {'type': type});
 }

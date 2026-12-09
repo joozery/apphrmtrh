@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'tasks_screen.dart';
+import 'calendar_screen.dart';
 import 'package:intl/intl.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -152,8 +154,8 @@ class _HomeScreenState extends State<HomeScreen> {
           _shortcut(LucideIcons.calendarClock, 'เวลาเข้างาน', const Color(0xFF111111), () => widget.onGo(2)),
           _shortcut(LucideIcons.clipboardList, 'ลา / เบิก', const Color(0xFF944A17), () => widget.onGo(1)),
           _shortcut(LucideIcons.fileText, 'เอกสาร', const Color(0xFF266B59), () => widget.onGo(3)),
-          _shortcut(LucideIcons.listChecks, 'งานของฉัน', const Color(0xFF2E60A0), null),
-          _shortcut(LucideIcons.calendarDays, 'ปฏิทิน', const Color(0xFFB6402F), null),
+          _shortcut(LucideIcons.listChecks, 'งานของฉัน', const Color(0xFF2E60A0), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TasksScreen()))),
+          _shortcut(LucideIcons.calendarDays, 'ปฏิทิน', const Color(0xFFB6402F), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CalendarScreen()))),
         ]),
         const SizedBox(height: 18),
         Text('สรุป${thaiMonth(d['month'] as String)}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
