@@ -55,47 +55,33 @@ class TyreSpaceApp extends StatelessWidget {
       );
 }
 
-/// Launch screen: same look as the login page (yellow glow, white card, team photo) with a loading indicator.
+/// Full-screen launch screen: the login team photo edge to edge under a dark veil, THR wordmark and a loading indicator.
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
   @override
-  Widget build(BuildContext context) => Scaffold(
-        body: Container(
-          decoration: const BoxDecoration(color: surface, gradient: RadialGradient(center: Alignment.topLeft, radius: 1.3, colors: [Color(0xFFFFF1A8), Color(0x00FFF1A8)], stops: [0, 0.62])),
-          child: SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 460),
-                  child: Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(28), boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 40, offset: Offset(0, 12))]),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      const Align(alignment: Alignment.centerLeft, child: WooBrand()),
-                      const SizedBox(height: 16),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(16),
-                        child: SizedBox(
-                          height: 175,
-                          child: Stack(fit: StackFit.expand, children: [
-                            Image.asset('assets/img/thr-team.webp', fit: BoxFit.cover, alignment: const Alignment(0, -0.2)),
-                            const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0xB3000000), Color(0x00000000)]))),
-                            const Positioned(left: 14, bottom: 13, child: Text('พื้นที่ทำงานของทีมบน THR', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600))),
-                          ]),
-                        ),
-                      ),
-                      const SizedBox(height: 28),
-                      const Center(child: SizedBox(width: 30, height: 30, child: CircularProgressIndicator(strokeWidth: 3, color: brandInk))),
-                      const SizedBox(height: 14),
-                      const Center(child: Text('กำลังโหลด…', style: TextStyle(color: mutedText, fontWeight: FontWeight.w600))),
-                      const SizedBox(height: 8),
-                    ]),
-                  ),
-                ),
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Scaffold(
+          backgroundColor: const Color(0xFF111111),
+          body: Stack(fit: StackFit.expand, children: [
+            Image.asset('assets/img/thr-team.webp', fit: BoxFit.cover, alignment: const Alignment(0, -0.2)),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xCC111111), Color(0x99111111), Color(0xE6111111)], stops: [0, 0.5, 1]),
               ),
             ),
-          ),
+            SafeArea(
+              child: Column(children: [
+                const Spacer(flex: 5),
+                const WooBrand(inverse: true, height: 64),
+                const SizedBox(height: 10),
+                const Text('พื้นที่ทำงานของทีมบน THR', style: TextStyle(color: Color(0xFFE8E8E4), fontSize: 14, fontWeight: FontWeight.w500)),
+                const Spacer(flex: 5),
+                const SizedBox(width: 30, height: 30, child: CircularProgressIndicator(strokeWidth: 3, color: brandYellow)),
+                const SizedBox(height: 56),
+              ]),
+            ),
+          ]),
         ),
       );
 }
