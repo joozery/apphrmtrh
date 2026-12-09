@@ -90,6 +90,10 @@ class Api {
 
   static Future<Map<String, dynamic>> managerOverview() async => Map<String, dynamic>.from(await _send('GET', 'manager/overview'));
   static Future<Map<String, dynamic>> managerAttendance(String date) async => Map<String, dynamic>.from(await _send('GET', 'manager/attendance?date=$date'));
+  static Future<Map<String, dynamic>> managerEmployees(String q, String branch) async =>
+      Map<String, dynamic>.from(await _send('GET', 'manager/employees?q=${Uri.encodeQueryComponent(q)}&branch=${Uri.encodeQueryComponent(branch)}'));
+  static Future<Map<String, dynamic>> managerEmployee(String id) async => Map<String, dynamic>.from(await _send('GET', 'manager/employees/$id'));
+  static String managerPhotoUrl(String id) => '$apiBase/api/v1/manager/photo/$id';
   static Future<Map<String, dynamic>> managerApprovals(String tab, bool done) async =>
       Map<String, dynamic>.from(await _send('GET', 'manager/approvals?tab=$tab&done=${done ? 1 : 0}'));
   static Future<void> managerDecide(String kind, String id, String decision, String note) =>

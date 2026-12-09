@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../core/api.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
+import 'manager_employee_screen.dart';
 
 /// HR / executive overview (web /m): today's scan rate, pending approvals, 7-day trend, people to follow up, news.
 class ManagerHomeScreen extends StatefulWidget {
@@ -140,18 +141,18 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
         padding: const EdgeInsets.all(14), decoration: _card,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _head('ควรติดตามวันนี้', link: 'ดูทั้งหมด', onLink: () => _attendance('late')),
-          for (var i = 0; i < rows.length; i++) Container(
+          for (var i = 0; i < rows.length; i++) GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ManagerEmployeeScreen(id: rows[i]['id'] as String))), child: Container(
             margin: EdgeInsets.only(top: i == 0 ? 8 : 0), padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: i == 0 ? null : const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFF0F0EC)))),
             child: Row(children: [
-              InitialAvatar(rows[i]['name'] as String, size: 38), const SizedBox(width: 12),
+              StaffAvatar(id: rows[i]['id'] as String, ini: rows[i]['ini'] as String, photo: rows[i]['photo'] == true, size: 38), const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(rows[i]['name'] as String, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                 Text('${rows[i]['branch']} · ${rows[i]['checkIn'] != null ? 'เข้า ${rows[i]['checkIn']}' : 'ยังไม่สแกน'}', style: _muted),
               ])),
               if (rows[i]['status'] == 'late') softBadgeLate() else softBadgeMissing(),
             ]),
-          ),
+          )),
         ]),
       );
 

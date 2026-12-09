@@ -3,6 +3,7 @@ import '../core/api.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
 import '../core/widgets.dart';
+import 'manager_employee_screen.dart';
 
 const _filters = [('all', 'ทั้งหมด'), ('present', 'ตรงเวลา'), ('late', 'มาสาย'), ('absent', 'ไม่พบการสแกน'), ('leave', 'ลา'), ('off', 'วันหยุด')];
 const _status = {
@@ -113,17 +114,19 @@ class _ManagerAttendanceScreenState extends State<ManagerAttendanceScreen> {
     final badge = st == 'absent' && isToday ? softBadge('ยังไม่สแกน', const Color(0xFFEEEEEE), const Color(0xFF555555)) : softBadge(_status[st]!.$1, _status[st]!.$2, _status[st]!.$3);
     final time = r['checkIn'] != null ? '${r['checkIn']} – ${r['checkOut'] ?? 'ยังไม่ออกงาน'}' : '—';
     final late = (r['lateMinutes'] as int) > 0 ? ' · สาย ${r['lateMinutes']} น.' : '';
-    return Container(
+    return GestureDetector(
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ManagerEmployeeScreen(id: r['id'] as String))),
+      child: Container(
       margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFECECE8))),
       child: Row(children: [
-        InitialAvatar(r['name'] as String), const SizedBox(width: 12),
+        StaffAvatar(id: r['id'] as String, ini: r['ini'] as String, photo: r['photo'] == true), const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(r['name'] as String, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
           Text('${r['branch']} · $time$late', style: const TextStyle(fontSize: 12, color: Color(0xFF6B6B66))),
         ])),
         const SizedBox(width: 8), badge,
       ]),
-    );
+    ));
   }
 }

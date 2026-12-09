@@ -145,9 +145,9 @@ class InitialAvatar extends StatelessWidget {
   final String name;
   final double size;
 
-  /// First letter after the title; a Thai leading vowel (เ แ โ ใ ไ) stays with the next character.
+  /// First letter; a Thai leading vowel (เ แ โ ใ ไ) stays with the next character.
   static String initial(String name) {
-    final n = name.replaceFirst(RegExp(r'^(นาย|นางสาว|นาง|น\.ส\.)'), '').trim();
+    final n = name.trim();
     if (n.isEmpty) return '?';
     final c = n.runes.toList();
     final lead = c.first >= 0x0E40 && c.first <= 0x0E44;
@@ -160,4 +160,21 @@ class InitialAvatar extends StatelessWidget {
         decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFFFF3B0)),
         child: Text(initial(name), style: TextStyle(fontWeight: FontWeight.w800, color: const Color(0xFF7A5B00), fontSize: size * 0.4)),
       );
+}
+
+/// Profile photo (bearer-authenticated) with the initial as fallback; used for staff in the manager app.
+class StaffAvatar extends StatelessWidget {
+  const StaffAvatar({super.key, required this.id, required this.ini, required this.photo, this.size = 42});
+  final String id, ini;
+  final bool photo;
+  final double size;
+  @override
+  Widget build(BuildContext context) {
+    final fallback = InitialAvatar(ini, size: size);
+    if (!photo) return fallback;
+    return ClipOval(
+      child: Image.network(Api.managerPhotoUrl(id), headers: Api.authHeaders, width: size, height: size, fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => fallback, loadingBuilder: (_, child, p) => p == null ? child : fallback),
+    );
+  }
 }

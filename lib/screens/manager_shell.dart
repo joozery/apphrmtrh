@@ -4,6 +4,7 @@ import '../core/api.dart';
 import '../core/widgets.dart';
 import 'approvals_screen.dart';
 import 'manager_attendance_screen.dart';
+import 'manager_employees_screen.dart';
 import 'manager_home_screen.dart';
 import 'manager_more_screen.dart';
 
@@ -27,6 +28,7 @@ class _ManagerShellState extends State<ManagerShell> {
     (LucideIcons.layoutDashboard, 'ภาพรวม'),
     (LucideIcons.calendarClock, 'ลงเวลา'),
     (LucideIcons.checkCheck, 'อนุมัติ'),
+    (LucideIcons.users, 'พนักงาน'),
     (LucideIcons.menu, 'เพิ่มเติม'),
   ];
 
@@ -38,7 +40,7 @@ class _ManagerShellState extends State<ManagerShell> {
             decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(999), border: Border.all(color: const Color(0x2EFFFFFF))),
             child: Text(Api.managerLabel, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
           )),
-          Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: IndexedStack(index: _index, children: const [ManagerHomeScreen(), ManagerAttendanceScreen(), ApprovalsScreen(), ManagerMoreScreen()]))),
+          Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: IndexedStack(index: _index, children: const [ManagerHomeScreen(), ManagerAttendanceScreen(), ApprovalsScreen(), ManagerEmployeesScreen(), ManagerMoreScreen()]))),
         ]),
         bottomNavigationBar: AppNav(tabs: _tabs, index: _index, onTap: (i) => setState(() => _index = i), primary: 2),
       );

@@ -1,0 +1,137 @@
+import 'package:flutter/material.dart';
+import '../core/api.dart';
+import '../core/ui.dart';
+import '../core/widgets.dart';
+
+const _status = {
+  'present': ('ตรงเวลา', Color(0xFFE4F6EC), Color(0xFF218358)),
+  'late': ('มาสาย', Color(0xFFFFF3D0), Color(0xFF9A6700)),
+  'absent': ('ขาดงาน', Color(0xFFFDE8E8), Color(0xFFCD2B31)),
+  'leave': ('ลา', Color(0xFFE6F0FF), Color(0xFF0B5CCB)),
+  'off': ('วันหยุด', Color(0xFFEEEEEE), Color(0xFF555555)),
+};
+
+/// One employee for HR / executive (web /m/employees/[id]).
+class ManagerEmployeeScreen extends StatefulWidget {
+  const ManagerEmployeeScreen({super.key, required this.id});
+  final String id;
+  @override
+  State<ManagerEmployeeScreen> createState() => _ManagerEmployeeScreenState();
+}
+
+class _ManagerEmployeeScreenState extends State<ManagerEmployeeScreen> {
+  Map<String, dynamic>? _d;
+  String? _error;
+
+  @override
+  void initState() { super.initState(); _load(); }
+
+  Future<void> _load() async {
+    try {
+      final d = await Api.managerEmployee(widget.id);
+      if (mounted) setState(() { _d = d; _error = null; });
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
+
+  static const _card = BoxDecoration(color: Colors.white, borderRadius: BorderRadius.all(Radius.circular(16)), border: Border.fromBorderSide(BorderSide(color: Color(0xFFECECE8))));
+  static const _muted = TextStyle(fontSize: 12, color: Color(0xFF6B6B66));
+
+  Widget _tile(String label, int n, String unit, {Color? tone}) => Container(
+        padding: const EdgeInsets.all(14), decoration: _card,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: _muted),
+          Text('$n', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, height: 1.15, color: tone ?? const Color(0xFF111111))),
+          Text(unit, style: const TextStyle(fontSize: 11, color: Color(0xFF8A8A84))),
+        ]),
+      );
+
+  Widget _kv(List<(String, String)> rows) => Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Column(children: [
+          for (final r in rows) Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(r.$1, style: const TextStyle(fontSize: 14, color: Color(0xFF6B6B66))),
+            const SizedBox(width: 14),
+            Expanded(child: Text(r.$2, textAlign: TextAlign.right, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
+          ])),
+        ]),
+      );
+
+  Widget _box(String title, Widget body) => Container(
+        width: double.infinity, margin: const EdgeInsets.only(top: 14), padding: const EdgeInsets.all(14), decoration: _card,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(fontWeight: FontWeight.w700)), body]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final d = _d;
+    return SubPage(
+      title: 'ข้อมูลพนักงาน',
+      trailing: _pill(),
+      child: _error != null
+          ? Center(child: Text(_error!, style: const TextStyle(color: Color(0xFFA32B39))))
+          : d == null ? const Center(child: CircularProgressIndicator()) : _body(d),
+    );
+  }
+
+  Widget _pill() => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(999), border: Border.all(color: const Color(0x2EFFFFFF))),
+        child: Text(Api.managerLabel, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+      );
+
+  Widget _body(Map d) {
+    final s = d['summary'] as Map, used = d['leaveUsed'] as Map;
+    final tasks = (d['tasks'] as List).cast<Map>(), hist = (d['history'] as List).cast<Map>();
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 24), children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFF0E6A8)), gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFF7CC), Colors.white])),
+          child: Row(children: [
+            StaffAvatar(id: d['id'] as String, ini: d['ini'] as String, photo: d['photo'] == true, size: 64), const SizedBox(width: 14),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(d['name'] as String, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
+              Text('${d['code']} · ${d['position']}', style: _muted),
+              Text('${d['branch']}${d['active'] == true ? '' : ' · ลาออกแล้ว'}', style: _muted),
+            ])),
+          ]),
+        ),
+        const SizedBox(height: 14),
+        GridView.count(crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 2.3, padding: EdgeInsets.zero, children: [
+          _tile('มาทำงานเดือนนี้', s['worked'] as int, 'วัน', tone: const Color(0xFF15803D)),
+          _tile('มาสาย', s['late'] as int, '${s['lateMinutes']} นาทีรวม', tone: (s['late'] as int) > 0 ? const Color(0xFFA16207) : null),
+          _tile('ลา', s['leave'] as int, 'วัน'),
+          _tile('ขาดงาน', s['absent'] as int, 'วัน', tone: (s['absent'] as int) > 0 ? const Color(0xFFB42318) : null),
+        ]),
+        _box('ข้อมูลทั่วไป', _kv([
+          ('เริ่มงาน', thaiDate(d['startDate'] as String)),
+          ('อายุงาน', d['tenure'] as String),
+          ('โทรศัพท์', (d['phone'] as String).isEmpty ? '—' : d['phone'] as String),
+          ('เวลาทำงาน', '${d['shiftStart']} – ${d['shiftEnd']}'),
+          if (d.containsKey('salary')) ('เงินเดือน', baht(d['salary'] as num)),
+          if (d.containsKey('salary')) ('ค่าตำแหน่ง', baht(d['positionAllowance'] as num)),
+        ])),
+        _box('วันลาที่ใช้ไปปีนี้', _kv([('ลาพักร้อน', '${used['annual']} วัน'), ('ลาป่วย', '${used['sick']} วัน'), ('ลากิจ', '${used['personal']} วัน'), ('ลาอื่นๆ', '${used['other']} วัน')])),
+        if (tasks.isNotEmpty) _box('งานที่ค้าง', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final t in tasks) Padding(padding: const EdgeInsets.only(top: 6), child: Text('• ${t['title']} (กำหนด ${thaiDate(t['dueDate'] as String)})', style: _muted)),
+        ])),
+        const Padding(padding: EdgeInsets.only(top: 20, bottom: 8), child: Text('ประวัติเดือนนี้', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15))),
+        if (hist.isEmpty) const Padding(padding: EdgeInsets.all(20), child: Center(child: Text('ยังไม่มีประวัติ', style: TextStyle(color: Color(0xFF8A8A84)))))
+        else for (final h in hist) Container(
+          margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFECECE8))),
+          child: Row(children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(thaiShort(h['date'] as String), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+              Text('${h['checkIn'] != null ? '${h['checkIn']} – ${h['checkOut'] ?? 'ยังไม่ออกงาน'}' : '—'}${(h['lateMinutes'] as int) > 0 ? ' · สาย ${h['lateMinutes']} น.' : ''}', style: _muted),
+            ])),
+            softBadge(_status[h['status']]!.$1, _status[h['status']]!.$2, _status[h['status']]!.$3),
+          ]),
+        ),
+      ]),
+    );
+  }
+}

@@ -64,15 +64,16 @@ Color get ink => brandInk;
 
 /// A pushed page (not a tab): shared dark header, back arrow + title, then the body.
 class SubPage extends StatelessWidget {
-  const SubPage({super.key, required this.title, required this.child, this.onBell});
+  const SubPage({super.key, required this.title, required this.child, this.onBell, this.trailing});
   final VoidCallback? onBell;
+  final Widget? trailing;
   final String title;
   final Widget child;
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: surface,
         body: Column(children: [
-          AppHeader(onBell: onBell),
+          AppHeader(onBell: onBell, trailing: trailing),
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 12, 16, 0),
             child: Row(children: [
