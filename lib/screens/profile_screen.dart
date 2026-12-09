@@ -78,8 +78,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               width: 76, height: 76, clipBehavior: Clip.antiAlias, alignment: Alignment.center,
               decoration: BoxDecoration(color: const Color(0x24FFFFFF), borderRadius: BorderRadius.circular(24), border: Border.all(color: const Color(0x55FFFFFF))),
               child: p['hasPhoto'] == true
-                  ? Image.network(Api.avatarUrl, headers: Api.authHeaders, fit: BoxFit.cover, width: 76, height: 76, errorBuilder: (_, _, _) => Text(nick.isEmpty ? '' : nick.characters.first, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)))
-                  : Text(nick.isEmpty ? '' : nick.characters.first, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
+                  ? Image.network(Api.avatarUrl, headers: Api.authHeaders, fit: BoxFit.cover, width: 76, height: 76, errorBuilder: (_, _, _) => Text(_initial(nick), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)))
+                  : Text(_initial(nick), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
             ),
             const SizedBox(width: 14),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -122,7 +122,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 }
 
 class _PasswordForm extends StatefulWidget {
-  const _PasswordForm();
+  const _PasswordForm({this.onDone});
+  final VoidCallback? onDone;
   @override
   State<_PasswordForm> createState() => _PasswordFormState();
 }
@@ -138,6 +139,7 @@ class _PasswordFormState extends State<_PasswordForm> {
     try {
       await Api.changePassword(_cur.text, _new.text);
       if (!mounted) return;
+      if (widget.onDone != null) { widget.onDone!(); return; }
       Navigator.pop(context);
       toast(context, 'เปลี่ยนรหัสผ่านแล้ว');
     } on ApiException catch (e) {
@@ -159,4 +161,38 @@ class _PasswordFormState extends State<_PasswordForm> {
         const SizedBox(height: 16),
         FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? 'กำลังบันทึก…' : 'บันทึก')),
       ]);
+}
+
+/// Shown over the app until the employee replaces the temporary password HR gave them.
+class ForcePasswordScreen extends StatelessWidget {
+  const ForcePasswordScreen({super.key});
+  @override
+  Widget build(BuildContext context) => PopScope(
+        canPop: false,
+        child: Scaffold(
+          backgroundColor: surface,
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const SizedBox(height: 24),
+                const InfoCallout('รหัสผ่านนี้เป็นรหัสชั่วคราว กรุณาตั้งรหัสผ่านใหม่ก่อนใช้งานต่อ'),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), border: Border.all(color: lineColor)),
+                  child: _PasswordForm(onDone: () => Navigator.pop(context)),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
+
+/// First letter for the avatar; Thai leading vowels (เ แ โ ใ ไ) are kept with the consonant that follows.
+String _initial(String name) {
+  if (name.isEmpty) return '';
+  final c = name.characters.toList();
+  return 'เแโใไ'.contains(c.first) && c.length > 1 ? '${c[0]}${c[1]}' : c.first;
 }

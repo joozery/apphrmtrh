@@ -55,7 +55,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       itemBuilder: (_, i) {
                         final r = _rows![i];
                         final status = '${r['status']}';
-                        final b = _badge[status] ?? ('$status', const Color(0xFFEEEEEE), const Color(0xFF555555));
+                        final b = _badge[status] ?? (status, const Color(0xFFEEEEEE), const Color(0xFF555555));
                         return Card(
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

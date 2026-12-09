@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -25,10 +26,13 @@ class _RequestsScreenState extends State<RequestsScreen> {
     try {
       final r = await Future.wait([Api.leaves(), Api.requests()]);
       if (mounted) setState(() { _leaves = r[0] as Map<String, dynamic>; _requests = (r[1] as List).cast<Map>(); _error = null; });
+      const sheet = String.fromEnvironment('DEV_SHEET'); // dev only
+      if (sheet.isNotEmpty && !_devOpened && mounted) { _devOpened = true; _open(sheet == 'leave' ? const _LeaveForm() : sheet == 'fix' ? const _FixForm() : const _AdvanceForm()); }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     }
   }
+  bool _devOpened = false;
 
   Future<void> _open(Widget form) async {
     if (await openSheet(context, form) == true) { _load(); if (mounted) toast(context, 'ส่งคำขอแล้ว'); }
@@ -37,6 +41,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
   @override
   Widget build(BuildContext context) => DefaultTabController(
         length: 3,
+        initialIndex: const int.fromEnvironment('DEV_SUB'),
         child: Column(children: [
           const Align(alignment: Alignment.centerLeft, child: PageTitle('ลา / เบิก')),
           const TabBar(tabs: [Tab(text: 'เบิกเงินล่วงหน้า'), Tab(text: 'ลางาน'), Tab(text: 'แก้เวลา')]),
@@ -172,7 +177,7 @@ class _FixFormState extends State<_FixForm> with _Submit {
         OutlinedButton(onPressed: () async {
           final d = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime.now().subtract(const Duration(days: 30)), lastDate: DateTime.now());
           if (d != null) setState(() => _date = d);
-        }, child: Text(DateFormat('yyyy-MM-dd').format(_date))),
+        }, child: Text(_th(_date))),
         const SizedBox(height: 8),
         Row(children: [
           Expanded(child: OutlinedButton(onPressed: () => _time(true), child: Text('เข้า $_in'))),
@@ -198,6 +203,12 @@ class _LeaveFormState extends State<_LeaveForm> with _Submit {
   DateTime _start = DateTime.now(), _end = DateTime.now();
   final _reason = TextEditingController();
   final _f = DateFormat('yyyy-MM-dd');
+  PlatformFile? _file;
+
+  Future<void> _attach() async {
+    final r = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['jpg', 'jpeg', 'png', 'webp', 'pdf']);
+    if (r.isNotEmpty && r.first.path != null) setState(() => _file = r.first);
+  }
 
   Future<void> _pick(bool start) async {
     final d = await showDatePicker(context: context, initialDate: start ? _start : _end, firstDate: DateTime.now().subtract(const Duration(days: 7)), lastDate: DateTime.now().add(const Duration(days: 366)));
@@ -215,14 +226,30 @@ class _LeaveFormState extends State<_LeaveForm> with _Submit {
         ),
         const SizedBox(height: 12),
         Row(children: [
-          Expanded(child: OutlinedButton(onPressed: () => _pick(true), child: Text('เริ่ม ${_f.format(_start)}'))),
+          Expanded(child: OutlinedButton(onPressed: () => _pick(true), child: Text('เริ่ม ${_th(_start)}'))),
           const SizedBox(width: 8),
-          Expanded(child: OutlinedButton(onPressed: () => _pick(false), child: Text('ถึง ${_f.format(_end)}'))),
+          Expanded(child: OutlinedButton(onPressed: () => _pick(false), child: Text('ถึง ${_th(_end)}'))),
         ]),
         const SizedBox(height: 12),
         TextField(controller: _reason, maxLines: 2, decoration: const InputDecoration(hintText: 'เหตุผล')),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: _attach,
+          icon: const Icon(Icons.attach_file, size: 18),
+          label: Text(_file == null ? 'แนบไฟล์ เช่น ใบรับรองแพทย์ (ไม่บังคับ)' : _file!.name, overflow: TextOverflow.ellipsis),
+        ),
         errorText(),
         const SizedBox(height: 16),
-        FilledButton(onPressed: busy ? null : () => send(() => Api.submitLeave({'type': _type, 'startDate': _f.format(_start), 'endDate': _f.format(_end), 'reason': _reason.text})), child: Text(busy ? 'กำลังส่ง…' : 'ส่งใบลา')),
+        FilledButton(
+          onPressed: busy ? null : () => send(() {
+            final fields = {'type': _type, 'startDate': _f.format(_start), 'endDate': _f.format(_end), 'reason': _reason.text};
+            return _file == null ? Api.submitLeave(fields) : Api.submitLeaveWithFile(fields, _file!.path!);
+          }),
+          child: Text(busy ? 'กำลังส่ง…' : 'ส่งใบลา'),
+        ),
       ]);
 }
+
+/// Short Thai date for pickers, e.g. 9 ธ.ค. 2569.
+const _shortMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+String _th(DateTime d) => '${d.day} ${_shortMonths[d.month - 1]} ${d.year + 543}';

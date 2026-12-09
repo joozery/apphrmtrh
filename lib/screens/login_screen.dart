@@ -34,6 +34,7 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() { _busy = true; _error = null; });
     try {
       await Api.login(_code.text, _password.text);
+      refreshUnread();
       if (!mounted) return;
       Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const Shell()));
     } on ApiException catch (e) {

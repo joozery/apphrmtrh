@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../screens/notifications_screen.dart';
+import 'api.dart';
 import 'theme.dart';
 
 /// Logo + "HR" chip, same as the web WooBrand.
@@ -23,7 +25,8 @@ class WooBrand extends StatelessWidget {
 
 /// Black rounded header with the logo and bell (web .employee-header).
 class AppHeader extends StatelessWidget {
-  const AppHeader({super.key});
+  const AppHeader({super.key, this.onBell});
+  final VoidCallback? onBell;
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light,
@@ -36,10 +39,29 @@ class AppHeader extends StatelessWidget {
         ),
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           const WooBrand(inverse: true),
-          Container(
-            width: 44, height: 44,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0x1AFFFFFF), border: Border.all(color: const Color(0x2EFFFFFF))),
-            child: const Icon(LucideIcons.bell, size: 17, color: Colors.white),
+          ValueListenableBuilder<int>(
+            valueListenable: unreadNotices,
+            builder: (context, n, _) => GestureDetector(
+              onTap: onBell ?? () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())).then((_) => refreshUnread()),
+              child: Stack(clipBehavior: Clip.none, children: [
+                Container(
+                  width: 44, height: 44,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0x1AFFFFFF), border: Border.all(color: const Color(0x2EFFFFFF))),
+                  child: const Icon(LucideIcons.bell, size: 17, color: Colors.white),
+                ),
+                if (n > 0)
+                  Positioned(
+                    right: -2, top: -2,
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: const Color(0xFFE5484D), borderRadius: BorderRadius.circular(9), border: Border.all(color: const Color(0xFF111111), width: 1.5)),
+                      child: Text(n > 99 ? '99+' : '$n', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700, height: 1.1)),
+                    ),
+                  ),
+              ]),
+            ),
           ),
         ]),
       ));
@@ -52,3 +74,12 @@ String thaiDate(String ymd) {
   return '${thaiDays[d.weekday - 1]}ที่ ${d.day} ${thaiMonths[d.month - 1]} ${d.year + 543}';
 }
 String thaiMonth(String ym) => '${thaiMonths[int.parse(ym.substring(5, 7)) - 1]} ${int.parse(ym.substring(0, 4)) + 543}';
+
+/// Unread notification count shown on the bell; refreshed after login, on home load and when returning from the list.
+final unreadNotices = ValueNotifier<int>(0);
+Future<void> refreshUnread() async {
+  try { unreadNotices.value = (await Api.notifications())['unread'] as int; } catch (_) {}
+}
+
+/// Set to a tab index to ask the Shell to switch tabs (used by notification taps).
+final goToTab = ValueNotifier<int?>(null);

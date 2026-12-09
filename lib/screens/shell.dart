@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../core/api.dart';
+import 'notifications_screen.dart';
 import 'tasks_screen.dart';
 import 'calendar_screen.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -21,11 +23,32 @@ class _ShellState extends State<Shell> {
   @override
   void initState() {
     super.initState();
+    goToTab.addListener(_onGoTab);
+    refreshUnread();
+    _checkMustChange();
     const page = String.fromEnvironment('DEV_PAGE'); // dev only: open a pushed page on launch
     if (page.isNotEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => Navigator.push(context, MaterialPageRoute(builder: (_) => page == 'tasks' ? const TasksScreen() : const CalendarScreen())));
+      WidgetsBinding.instance.addPostFrameCallback((_) => Navigator.push(context, MaterialPageRoute(builder: (_) => page == 'tasks' ? const TasksScreen() : page == 'notices' ? const NotificationsScreen() : const CalendarScreen())));
     }
   }
+
+  void _onGoTab() {
+    final t = goToTab.value;
+    if (t != null && mounted) { setState(() => _index = t); goToTab.value = null; }
+  }
+
+  Future<void> _checkMustChange() async {
+    try {
+      final me = await Api.me();
+      final emp = (me['employee'] ?? me) as Map;
+      if (emp['mustChangePassword'] == true && mounted) {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => const ForcePasswordScreen()));
+      }
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() { goToTab.removeListener(_onGoTab); super.dispose(); }
 
   late final _pages = <Widget>[
     HomeScreen(onGo: (i) => setState(() => _index = i)),
