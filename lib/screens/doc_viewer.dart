@@ -1,3 +1,4 @@
+// ignore_for_file: deprecated_member_use, curly_braces_in_flow_control_structures
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -25,22 +26,35 @@ class _DocViewerState extends State<DocViewer> {
   bool _saving = false;
 
   @override
-  void initState() { super.initState(); _open(); }
+  void initState() {
+    super.initState();
+    _open();
+  }
 
   Future<void> _open() async {
     try {
       final url = await Api.webLink(widget.path);
       final c = WebViewController()
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
-        ..setNavigationDelegate(NavigationDelegate(onPageFinished: (_) async {
-          // The web toolbar's Back / PDF buttons rely on browser history and a Capacitor plugin; the app has its own back arrow.
-          await _c?.runJavaScript("var t=document.querySelector('.print-toolbar'); if(t) t.style.setProperty('display','none','important');");
-          if (mounted) setState(() => _loading = false);
-        }))
+        ..setNavigationDelegate(
+          NavigationDelegate(
+            onPageFinished: (_) async {
+              // The web toolbar's Back / PDF buttons rely on browser history and a Capacitor plugin; the app has its own back arrow.
+              await _c?.runJavaScript(
+                "var t=document.querySelector('.print-toolbar'); if(t) t.style.setProperty('display','none','important');",
+              );
+              if (mounted) setState(() => _loading = false);
+            },
+          ),
+        )
         ..loadRequest(Uri.parse(url));
       if (mounted) setState(() => _c = c);
     } on ApiException catch (e) {
-      if (mounted) setState(() { _error = e.message; _loading = false; });
+      if (mounted)
+        setState(() {
+          _error = e.message;
+          _loading = false;
+        });
     }
   }
 
@@ -50,62 +64,124 @@ class _DocViewerState extends State<DocViewer> {
     if (c == null || _saving) return;
     setState(() => _saving = true);
     try {
-      await c.runJavaScript(r'''
-        window.__pdfReady = false;
-        (async () => {
-          for (const img of Array.from(document.images)) {
-            try {
-              const b = await (await fetch(img.src)).blob();
-              img.src = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
-            } catch (e) {}
-          }
-          const t = document.querySelector('.print-toolbar'); if (t) t.remove();
-          window.__pdfReady = true;
-        })();
-      ''');
-      for (var i = 0; i < 40; i++) {
-        final ready = await c.runJavaScriptReturningResult('window.__pdfReady === true');
-        if ('$ready' == 'true' || '$ready' == '1') break;
-        await Future.delayed(const Duration(milliseconds: 250));
-      }
-      final raw = await c.runJavaScriptReturningResult("'<!DOCTYPE html>' + document.documentElement.outerHTML");
-      var html = raw is String ? raw : '$raw';
-      if (html.startsWith('"')) html = jsonDecode(html) as String;
-      final origin = Uri.parse(await c.currentUrl() ?? apiBase).origin;
-      html = html.replaceFirst('</head>', '<style>html{zoom:.72}</style></head>');
-      // ignore: deprecated_member_use
-      final bytes = await Printing.convertHtml(format: PdfPageFormat.a4, html: html, baseUrl: '$origin/');
-      final dir = await getTemporaryDirectory();
-      final name = widget.title.replaceAll(RegExp(r'[^\wก-๙ -]'), '').trim().replaceAll(' ', '-');
-      final file = File('${dir.path}/${name.isEmpty ? 'document' : name}.pdf');
-      await file.writeAsBytes(bytes);
-      await SharePlus.instance.share(ShareParams(files: [XFile(file.path, mimeType: 'application/pdf')]));
+      await _buildAndShare(c).timeout(const Duration(seconds: 60));
     } catch (e) {
-      if (mounted) toast(context, 'สร้างไฟล์ PDF ไม่สำเร็จ');
+      final msg = '$e'.replaceAll(RegExp(r'\s+'), ' ');
+      if (mounted)
+        toast(
+          context,
+          'สร้างไฟล์ PDF ไม่สำเร็จ (${msg.length > 70 ? msg.substring(0, 70) : msg})',
+        );
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
+  Future<void> _buildAndShare(WebViewController c) async {
+    await c.runJavaScript(r'''
+        window.__pdfReady = false;
+        (async () => {
+          for (const img of Array.from(document.images)) {
+            try {
+              const ac = new AbortController(); setTimeout(() => ac.abort(), 8000);
+              const b = await (await fetch(img.src, { signal: ac.signal })).blob();
+              img.src = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+            } catch (e) {}
+          }
+          const t = document.querySelector('.print-toolbar'); if (t) t.remove();
+          // Undo the on-screen fit-to-phone scaling so the sheet lays out as a real A4 page (210mm wide).
+          const st = document.createElement('style');
+          st.textContent = '@page{size:A4;margin:0} html,body,.print-view,.print-preview{background:#fff!important;padding:0!important;margin:0!important;min-height:0!important}'
+            + '.print-sheet{height:auto!important;aspect-ratio:auto!important;box-shadow:none!important;overflow:visible!important;max-width:none!important;margin:0!important;--fit:1!important}'
+            + '.print-sheet>.a4,.print-sheet .a4{position:static!important;transform:none!important;width:793.7px!important;box-sizing:border-box!important;min-height:0!important;max-width:none!important;margin:0!important;box-shadow:none!important}';
+          document.head.appendChild(st);
+          document.querySelectorAll('nextjs-portal').forEach(n => n.remove());
+          const a4 = document.querySelector('.a4'); window.__docH = a4 ? a4.getBoundingClientRect().height : 0; st.textContent = st.textContent.replace('width:793.7px', 'width:100%');
+          window.__pdfReady = true;
+        })();
+      ''');
+    for (var i = 0; i < 40; i++) {
+      final ready = await c.runJavaScriptReturningResult(
+        'window.__pdfReady === true',
+      );
+      if ('$ready' == 'true' || '$ready' == '1') break;
+      await Future.delayed(const Duration(milliseconds: 250));
+    }
+    final raw = await c.runJavaScriptReturningResult(
+      "'<!DOCTYPE html>' + document.documentElement.outerHTML",
+    );
+    var html = raw is String ? raw : '$raw';
+    if (html.startsWith('"')) html = jsonDecode(html) as String;
+    final origin = Uri.parse(await c.currentUrl() ?? apiBase).origin;
+    // The print renderer lays pages out 1px = 1pt, so a page as wide as the 210mm sheet (793.7pt) shows the document at its natural size.
+    // Content fills the page width (layout width follows the page); page height is A4's (1122.5), or taller for a long document, so it stays on one page.
+    final h =
+        double.tryParse(
+          '${await c.runJavaScriptReturningResult('window.__docH || 0')}',
+        ) ??
+        0;
+    final format = PdfPageFormat(
+      793.7,
+      h * 0.8 + 40 > 1122.5 ? h * 0.8 + 40 : 1122.5,
+      marginAll: 0,
+    );
+    final bytes = await Printing.convertHtml(
+      format: format,
+      html: html,
+      baseUrl: '$origin/',
+    );
+    final dir = await getTemporaryDirectory();
+    final name = widget.title
+        .replaceAll(RegExp(r'[^\wก-๙ -]'), '')
+        .trim()
+        .replaceAll(' ', '-');
+    final file = File('${dir.path}/${name.isEmpty ? 'document' : name}.pdf');
+    await file.writeAsBytes(bytes);
+    await SharePlus.instance.share(
+      ShareParams(files: [XFile(file.path, mimeType: 'application/pdf')]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => SubPage(
-        title: widget.title,
-        child: _error != null
-            ? Center(child: Text(_error!))
-            : Column(children: [
-                Expanded(child: Stack(children: [
-                  if (_c != null) WebViewWidget(controller: _c!),
-                  if (_loading) const Center(child: CircularProgressIndicator()),
-                ])),
-                SafeArea(top: false, child: Padding(
+    title: widget.title,
+    child: _error != null
+        ? Center(child: Text(_error!))
+        : Column(
+            children: [
+              Expanded(
+                child: Stack(
+                  children: [
+                    if (_c != null) WebViewWidget(controller: _c!),
+                    if (_loading)
+                      const Center(child: CircularProgressIndicator()),
+                  ],
+                ),
+              ),
+              SafeArea(
+                top: false,
+                child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                   child: FilledButton.icon(
-                    style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 48)),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(double.infinity, 48),
+                    ),
                     onPressed: _loading || _saving ? null : _savePdf,
-                    icon: _saving ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: brandInk)) : const Icon(Icons.download_rounded, size: 20),
+                    icon: _saving
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: brandInk,
+                            ),
+                          )
+                        : const Icon(Icons.download_rounded, size: 20),
                     label: Text(_saving ? 'กำลังสร้างไฟล์…' : 'ดาวน์โหลด PDF'),
                   ),
-                )),
-              ]),
-      );
+                ),
+              ),
+            ],
+          ),
+  );
 }
