@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'api.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -85,3 +86,10 @@ class SubPage extends StatelessWidget {
         ]),
       );
 }
+
+/// Role pill shown in the manager header (replaces the bell).
+Widget managerPill() => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(999), border: Border.all(color: const Color(0x2EFFFFFF))),
+      child: Text(Api.managerLabel, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+    );

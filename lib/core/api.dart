@@ -53,7 +53,9 @@ class Api {
     try {
       res = await (method == 'GET'
               ? http.get(uri, headers: headers)
-              : http.post(uri, headers: headers, body: jsonEncode(body ?? {})))
+              : method == 'DELETE'
+                  ? http.delete(uri, headers: headers)
+                  : http.post(uri, headers: headers, body: jsonEncode(body ?? {})))
           .timeout(const Duration(seconds: 20));
     } catch (_) {
       throw ApiException('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต', 0);
@@ -98,6 +100,13 @@ class Api {
       Map<String, dynamic>.from(await _send('GET', 'manager/approvals?tab=$tab&done=${done ? 1 : 0}'));
   static Future<void> managerDecide(String kind, String id, String decision, String note) =>
       _send('POST', 'manager/decide', {'kind': kind, 'id': id, 'decision': decision, 'note': note});
+
+  static Future<List> managerAnnouncements() async => (await _send('GET', 'manager/announcements'))['rows'] as List;
+  static Future<void> managerPostAnnouncement(String title, String body) => _send('POST', 'manager/announcements', {'title': title, 'body': body});
+  static Future<void> managerDeleteAnnouncement(String id) => _send('DELETE', 'manager/announcements?id=${Uri.encodeQueryComponent(id)}');
+  static Future<Map<String, dynamic>> managerHolidays() async => Map<String, dynamic>.from(await _send('GET', 'manager/holidays'));
+  static Future<void> managerSaveHoliday(String date, String name) => _send('POST', 'manager/holidays', {'date': date, 'name': name});
+  static Future<void> managerDeleteHoliday(String date) => _send('DELETE', 'manager/holidays?date=$date');
 
   static Future<Map<String, dynamic>> home() async => Map<String, dynamic>.from(await _send('GET', 'home'));
   static Future<Map<String, dynamic>> attendance(String month) async =>
