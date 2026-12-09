@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'core/api.dart';
 import 'core/theme.dart';
+import 'core/widgets.dart';
 import 'screens/login_screen.dart';
 import 'screens/manager_shell.dart';
 import 'screens/shell.dart';
@@ -54,20 +55,47 @@ class TyreSpaceApp extends StatelessWidget {
       );
 }
 
-/// Black launch screen with the app icon artwork and a spinner.
+/// Launch screen: same look as the login page (yellow glow, white card, team photo) with a loading indicator.
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
   @override
-  Widget build(BuildContext context) => const AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.light,
-        child: Scaffold(
-        backgroundColor: Color(0xFF0B0B0B),
-        body: Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Image(image: AssetImage('assets/img/app-icon.png'), width: 168, height: 168),
-            SizedBox(height: 36),
-            SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 3, color: brandYellow)),
-          ]),
+  Widget build(BuildContext context) => Scaffold(
+        body: Container(
+          decoration: const BoxDecoration(color: surface, gradient: RadialGradient(center: Alignment.topLeft, radius: 1.3, colors: [Color(0xFFFFF1A8), Color(0x00FFF1A8)], stops: [0, 0.62])),
+          child: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(28), boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 40, offset: Offset(0, 12))]),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      const Align(alignment: Alignment.centerLeft, child: WooBrand()),
+                      const SizedBox(height: 16),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: SizedBox(
+                          height: 175,
+                          child: Stack(fit: StackFit.expand, children: [
+                            Image.asset('assets/img/thr-team.webp', fit: BoxFit.cover, alignment: const Alignment(0, -0.2)),
+                            const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0xB3000000), Color(0x00000000)]))),
+                            const Positioned(left: 14, bottom: 13, child: Text('พื้นที่ทำงานของทีมบน THR', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600))),
+                          ]),
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+                      const Center(child: SizedBox(width: 30, height: 30, child: CircularProgressIndicator(strokeWidth: 3, color: brandInk))),
+                      const SizedBox(height: 14),
+                      const Center(child: Text('กำลังโหลด…', style: TextStyle(color: mutedText, fontWeight: FontWeight.w600))),
+                      const SizedBox(height: 8),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
-      ));
+      );
 }
