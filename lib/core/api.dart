@@ -212,5 +212,4 @@ class Api {
       throw ApiException((data is Map ? data['error'] : null)?.toString() ?? 'เกิดข้อผิดพลาด', res.statusCode);
     }
   }
-  static Future<void> punch(String type) => _send('POST', 'punch', {'type': type});
 }

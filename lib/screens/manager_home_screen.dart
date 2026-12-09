@@ -4,7 +4,10 @@ import 'package:intl/intl.dart';
 import '../core/api.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
+import 'manager_behalf_screen.dart';
+import 'manager_employee_form.dart';
 import 'manager_employee_screen.dart';
+import 'manager_tasks_screen.dart';
 
 /// HR / executive overview (web /m): today's scan rate, pending approvals, 7-day trend, people to follow up, news.
 class ManagerHomeScreen extends StatefulWidget {
@@ -51,6 +54,29 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
           Text(label, style: const TextStyle(fontSize: 11, color: Color(0xA6FFFFFF))),
         ])),
       );
+
+  Widget _quick(String icon, String label, VoidCallback onTap) => Expanded(
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.fromLTRB(4, 12, 4, 10),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFECECE8))),
+            child: Column(children: [
+              Image.asset('assets/img/quick/$icon.webp', width: 48, height: 48),
+              const SizedBox(height: 6),
+              Text(label, textAlign: TextAlign.center, maxLines: 1, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _quickRow() => Row(children: [
+        _quick('approval', 'อนุมัติ', () => managerGoTab.value = 2),
+        _quick('assignment', 'มอบหมายงาน', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NewTaskScreen()))),
+        _quick('record-for-employee', 'บันทึกแทน', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManagerBehalfScreen()))),
+        _quick('add-employee', 'เพิ่มพนักงาน', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManagerEmployeeForm()))),
+      ]);
 
   Widget _hero(Map d) {
     final working = d['working'] as int, scanned = d['scanned'] as int;
@@ -190,6 +216,8 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
         else if (d == null) const Padding(padding: EdgeInsets.all(60), child: Center(child: CircularProgressIndicator()))
         else ...[
           _hero(d),
+          const SizedBox(height: 14),
+          _quickRow(),
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(14), decoration: _card,

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'tasks_screen.dart';
 import 'calendar_screen.dart';
 import 'package:intl/intl.dart';
-import 'package:local_auth/local_auth.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../core/api.dart';
 import '../core/theme.dart';
@@ -24,8 +23,6 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   Map<String, dynamic>? _data;
   String? _error;
-  bool _busy = false;
-  final _auth = LocalAuthentication();
 
   @override
   void initState() { super.initState(); _load(); }
@@ -36,24 +33,6 @@ class _HomeScreenState extends State<HomeScreen> {
       if (mounted) setState(() { _data = d; _error = null; });
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
-    }
-  }
-
-  Future<void> _punch(String type) async {
-    try {
-      if (await _auth.isDeviceSupported()) {
-        if (!await _auth.authenticate(localizedReason: 'ยืนยันตัวตนเพื่อลงเวลา')) return;
-      }
-    } catch (_) { return; }
-    setState(() => _busy = true);
-    try {
-      await Api.punch(type);
-      await _load();
-      if (mounted) toast(context, type == 'check-in' ? 'ลงเวลาเข้างานแล้ว' : 'ลงเวลาออกงานแล้ว');
-    } on ApiException catch (e) {
-      if (mounted) toast(context, e.message);
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -126,14 +105,6 @@ class _HomeScreenState extends State<HomeScreen> {
               _timeBox(LucideIcons.logOut, 'ออกงาน', hhmm(punch?['checkOut'] as String?)),
             ]),
             const SizedBox(height: 14),
-            if (!checkedOut) ...[
-              FilledButton.icon(
-                onPressed: _busy ? null : () => _punch(checkedIn ? 'check-out' : 'check-in'),
-                icon: const Icon(LucideIcons.fingerprint, size: 18),
-                label: Text(checkedIn ? 'ลงเวลาออกงาน' : 'ลงเวลาเข้างาน'),
-              ),
-              const SizedBox(height: 8),
-            ],
             InkWell(
               onTap: () => widget.onGo(2),
               borderRadius: BorderRadius.circular(13),
