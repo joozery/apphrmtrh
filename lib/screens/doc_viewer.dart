@@ -41,7 +41,18 @@ class _DocViewerState extends State<DocViewer> {
             onPageFinished: (_) async {
               // The web toolbar's Back / PDF buttons rely on browser history and a Capacitor plugin; the app has its own back arrow.
               await _c?.runJavaScript(
-                "var t=document.querySelector('.print-toolbar'); if(t) t.style.setProperty('display','none','important');",
+                r"""
+                var t=document.querySelector('.print-toolbar'); if(t) t.style.setProperty('display','none','important');
+                // Show the sheet as a whole A4 page shrunk to the phone width (instead of A4 text at phone width).
+                var m=document.querySelector('meta[name=viewport]');
+                if(!m){m=document.createElement('meta');m.name='viewport';document.head.appendChild(m);}
+                m.content='width=794, initial-scale=1, minimum-scale=0.1, user-scalable=yes';
+                var st=document.createElement('style');
+                st.textContent='html,body,.print-view,.print-preview{background:#fff!important;padding:0!important;margin:0!important;min-height:0!important}'
+                  +'.print-sheet{height:auto!important;aspect-ratio:auto!important;overflow:visible!important;max-width:none!important;margin:0!important;box-shadow:none!important}'
+                  +'.print-sheet>.a4,.print-sheet .a4{position:static!important;transform:none!important;width:794px!important;box-sizing:border-box!important;max-width:none!important;margin:0 auto!important;box-shadow:none!important}';
+                document.head.appendChild(st);
+              """,
               );
               if (mounted) setState(() => _loading = false);
             },
