@@ -40,20 +40,29 @@ class _DocViewerState extends State<DocViewer> {
           NavigationDelegate(
             onPageFinished: (_) async {
               // The web toolbar's Back / PDF buttons rely on browser history and a Capacitor plugin; the app has its own back arrow.
-              await _c?.runJavaScript(
-                r"""
+              await _c?.runJavaScript(r"""
                 var t=document.querySelector('.print-toolbar'); if(t) t.style.setProperty('display','none','important');
-                // Show the sheet as a whole A4 page shrunk to the phone width (instead of A4 text at phone width).
-                var m=document.querySelector('meta[name=viewport]');
-                if(!m){m=document.createElement('meta');m.name='viewport';document.head.appendChild(m);}
-                m.content='width=794, initial-scale=1, minimum-scale=0.1, user-scalable=yes';
+                // Show the whole A4 sheet shrunk to the phone width. Changing the viewport meta after load is ignored by iOS WebView, so scale in JS.
                 var st=document.createElement('style');
-                st.textContent='html,body,.print-view,.print-preview{background:#fff!important;padding:0!important;margin:0!important;min-height:0!important}'
-                  +'.print-sheet{height:auto!important;aspect-ratio:auto!important;overflow:visible!important;max-width:none!important;margin:0!important;box-shadow:none!important}'
-                  +'.print-sheet>.a4,.print-sheet .a4{position:static!important;transform:none!important;width:794px!important;box-sizing:border-box!important;max-width:none!important;margin:0 auto!important;box-shadow:none!important}';
+                st.textContent='html,body,.print-view,.print-preview{background:#fff!important;padding:0!important;margin:0!important;min-height:0!important;overflow-x:hidden!important}'
+                  +'.print-sheet{position:relative!important;aspect-ratio:auto!important;overflow:hidden!important;max-width:none!important;width:100%!important;margin:0!important;box-shadow:none!important}'
+                  +'.print-sheet>.a4,.print-sheet .a4{position:absolute!important;left:0!important;top:0!important;width:794px!important;box-sizing:border-box!important;max-width:none!important;margin:0!important;box-shadow:none!important;transform-origin:top left!important}';
                 document.head.appendChild(st);
-              """,
-              );
+                (function(){
+                  var wrap=document.querySelector('.print-sheet'), a4=document.querySelector('.print-sheet>.a4,.print-sheet .a4');
+                  if(!wrap||!a4) return;
+                  function fit(){
+                    if(window.__noFit) return;
+                    var s=(document.documentElement.clientWidth||window.innerWidth)/794;
+                    a4.style.setProperty('transform','scale('+s+')','important');
+                    wrap.style.setProperty('height',Math.ceil(a4.offsetHeight*s)+'px','important');
+                  }
+                  fit(); window.addEventListener('resize',fit);
+                  if(window.ResizeObserver) new ResizeObserver(fit).observe(a4);
+                  setTimeout(fit,300);
+                })();
+                document.head.appendChild(st);
+              """);
               if (mounted) setState(() => _loading = false);
             },
           ),
@@ -101,6 +110,9 @@ class _DocViewerState extends State<DocViewer> {
             } catch (e) {}
           }
           const t = document.querySelector('.print-toolbar'); if (t) t.remove();
+          // Stop the on-screen fit-to-phone scaling and drop its inline styles so the A4 layout below applies.
+          window.__noFit = true;
+          document.querySelectorAll('.print-sheet, .print-sheet .a4').forEach(e => { e.style.removeProperty('transform'); e.style.removeProperty('height'); });
           // Undo the on-screen fit-to-phone scaling so the sheet lays out as a real A4 page (210mm wide).
           const st = document.createElement('style');
           st.textContent = '@page{size:A4;margin:0} html,body,.print-view,.print-preview{background:#fff!important;padding:0!important;margin:0!important;min-height:0!important}'
