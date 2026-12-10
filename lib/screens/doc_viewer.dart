@@ -78,6 +78,7 @@ class _DocViewerState extends State<DocViewer> {
   }
 
   Future<void> _buildAndShare(WebViewController c) async {
+    await c.runJavaScript("window.__android = ${Platform.isAndroid};");
     await c.runJavaScript(r'''
         window.__pdfReady = false;
         (async () => {
@@ -93,6 +94,7 @@ class _DocViewerState extends State<DocViewer> {
           const st = document.createElement('style');
           st.textContent = '@page{size:A4;margin:0} html,body,.print-view,.print-preview{background:#fff!important;padding:0!important;margin:0!important;min-height:0!important}'
             + '.print-sheet{height:auto!important;aspect-ratio:auto!important;box-shadow:none!important;overflow:visible!important;max-width:none!important;margin:0!important;--fit:1!important}'
+            + (window.__android ? '.a4{padding:14mm 14mm!important}' : '')
             + '.print-sheet>.a4,.print-sheet .a4{position:static!important;transform:none!important;width:793.7px!important;box-sizing:border-box!important;min-height:0!important;max-width:none!important;margin:0!important;box-shadow:none!important}';
           document.head.appendChild(st);
           document.querySelectorAll('nextjs-portal').forEach(n => n.remove());
@@ -120,11 +122,18 @@ class _DocViewerState extends State<DocViewer> {
           '${await c.runJavaScriptReturningResult('window.__docH || 0')}',
         ) ??
         0;
-    final format = PdfPageFormat(
-      793.7,
-      h * 0.8 + 40 > 1122.5 ? h * 0.8 + 40 : 1122.5,
-      marginAll: 0,
-    );
+    // Android's print engine lays out at 96dpi on a real A4 page (794px wide), so use true A4 there; the page grows only if the document is taller.
+    final format = Platform.isAndroid
+        ? PdfPageFormat(
+            595.28,
+            h * 0.75 + 24 > 841.89 ? h * 0.75 + 24 : 841.89,
+            marginAll: 0,
+          )
+        : PdfPageFormat(
+            793.7,
+            h * 0.8 + 40 > 1122.5 ? h * 0.8 + 40 : 1122.5,
+            marginAll: 0,
+          );
     final bytes = await Printing.convertHtml(
       format: format,
       html: html,
