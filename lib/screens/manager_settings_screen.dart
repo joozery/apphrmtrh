@@ -17,7 +17,7 @@ class ManagerSettingsScreen extends StatefulWidget {
 
 class _State extends State<ManagerSettingsScreen> {
   final _start = TextEditingController(), _end = TextEditingController(), _pct = TextEditingController();
-  final _penalty = TextEditingController(), _grace = TextEditingController(), _free = TextEditingController();
+  final _lateAlert = TextEditingController(), _absentAlert = TextEditingController(), _stale = TextEditingController(), _penalty = TextEditingController(), _grace = TextEditingController(), _free = TextEditingController();
   final _q = {for (final k in _quota) k.$1: TextEditingController()};
   bool _loading = true, _exec = false, _hrSees = true;
   String _loadError = '', _workErr = '', _quotaErr = '', _permErr = '';
@@ -35,6 +35,9 @@ class _State extends State<ManagerSettingsScreen> {
       _start.text = d['work']['shiftStart'];
       _end.text = d['work']['shiftEnd'];
       _pct.text = '${d['work']['advanceLimitPct']}';
+      _lateAlert.text = '${d['work']['lateAlert'] ?? 3}';
+      _absentAlert.text = '${d['work']['absentAlert'] ?? 2}';
+      _stale.text = '${d['work']['staleDays'] ?? 3}';
       _penalty.text = '${d['work']['latePenalty'] ?? 0}';
       _grace.text = '${d['work']['lateGraceMinutes'] ?? 0}';
       _free.text = '${d['work']['lateFreeCount'] ?? 0}';
@@ -98,6 +101,12 @@ class _State extends State<ManagerSettingsScreen> {
                       const SizedBox(height: 10),
                       TextField(controller: _pct, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'วงเงินเบิกล่วงหน้า (% ของเงินเดือน)')),
                       const SizedBox(height: 10),
+                      TextField(controller: _lateAlert, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'แจ้งเตือนมาสายสะสม (ครั้ง/เดือน, 0 = ปิด)')),
+                      const SizedBox(height: 10),
+                      TextField(controller: _absentAlert, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'แจ้งเตือนขาดงานสะสม (วัน/เดือน, 0 = ปิด)')),
+                      const SizedBox(height: 10),
+                      TextField(controller: _stale, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'แจ้งเตือนคำขอค้างเกิน (วัน, 0 = ปิด)')),
+                      const SizedBox(height: 10),
                       TextField(controller: _penalty, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'ค่าปรับมาสาย (บาท/ครั้ง, 0 = ไม่ปรับ)')),
                       const SizedBox(height: 10),
                       Row(children: [
@@ -108,7 +117,7 @@ class _State extends State<ManagerSettingsScreen> {
                       errorLine(_workErr),
                       const SizedBox(height: 10),
                       FilledButton(
-                        onPressed: _busy != null ? null : () => _save('work', 'บันทึกการตั้งค่าเวลาทำงาน?', 'มีผลกับพนักงานทุกคนทันที', {'shiftStart': _start.text, 'shiftEnd': _end.text, 'advanceLimitPct': _pct.text.trim(), 'latePenalty': _penalty.text.trim(), 'lateGraceMinutes': _grace.text.trim(), 'lateFreeCount': _free.text.trim()}, (e) => _workErr = e),
+                        onPressed: _busy != null ? null : () => _save('work', 'บันทึกการตั้งค่าเวลาทำงาน?', 'มีผลกับพนักงานทุกคนทันที', {'shiftStart': _start.text, 'shiftEnd': _end.text, 'advanceLimitPct': _pct.text.trim(), 'latePenalty': _penalty.text.trim(), 'lateGraceMinutes': _grace.text.trim(), 'lateFreeCount': _free.text.trim(), 'lateAlert': _lateAlert.text.trim(), 'absentAlert': _absentAlert.text.trim(), 'staleDays': _stale.text.trim()}, (e) => _workErr = e),
                         child: Text(_busy == 'work' ? 'กำลังบันทึก…' : 'บันทึก'),
                       ),
                     ]),
