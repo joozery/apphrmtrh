@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -97,7 +98,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
       Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('สิทธิ์วันลาปีนี้', style: TextStyle(fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
-        for (final q in quota) Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [
+        for (final q in quota.where((q) => q['type'] != 'annual')) Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [
           Expanded(child: Text(leaveTypes['${q['type']}'] ?? '${q['type']}')),
           Text(q['quota'] == 0 ? 'ใช้แล้ว ${q['used']} วัน' : 'เหลือ ${((q['quota'] as num) - (q['used'] as num)).clamp(0, 999)} / ${q['quota']} วัน', style: const TextStyle(fontWeight: FontWeight.w700)),
         ])),
@@ -199,11 +200,26 @@ class _LeaveFormState extends State<_LeaveForm> with _Submit {
   DateTime _start = DateTime.now(), _end = DateTime.now();
   final _reason = TextEditingController();
   final _f = DateFormat('yyyy-MM-dd');
-  PlatformFile? _file;
+  String? _filePath, _fileName;
 
+  /// Photos are scaled down (long side 2000px, JPEG) so they stay under the server's 4 MB limit.
   Future<void> _attach() async {
-    final r = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['jpg', 'jpeg', 'png', 'webp', 'pdf']);
-    if (r.isNotEmpty && r.first.path != null) setState(() => _file = r.first);
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (c) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(leading: const Icon(Icons.photo_camera_outlined), title: const Text('ถ่ายรูป'), onTap: () => Navigator.pop(c, 'camera')),
+        ListTile(leading: const Icon(Icons.photo_library_outlined), title: const Text('เลือกรูปจากเครื่อง'), onTap: () => Navigator.pop(c, 'gallery')),
+        ListTile(leading: const Icon(Icons.picture_as_pdf_outlined), title: const Text('เลือกไฟล์ PDF'), onTap: () => Navigator.pop(c, 'pdf')),
+      ])),
+    );
+    if (choice == null) return;
+    if (choice == 'pdf') {
+      final r = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['pdf']);
+      if (r.isNotEmpty && r.first.path != null) setState(() { _filePath = r.first.path; _fileName = r.first.name; });
+    } else {
+      final x = await ImagePicker().pickImage(source: choice == 'camera' ? ImageSource.camera : ImageSource.gallery, maxWidth: 2000, maxHeight: 2000, imageQuality: 85);
+      if (x != null) setState(() { _filePath = x.path; _fileName = x.name; });
+    }
   }
 
   Future<void> _pick(bool start) async {
@@ -217,7 +233,7 @@ class _LeaveFormState extends State<_LeaveForm> with _Submit {
         _sheetTitle(context, 'ขอลางาน'),
         DropdownButtonFormField<String>(
           initialValue: _type,
-          items: [for (final e in leaveTypes.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+          items: [for (final e in leaveTypes.entries.where((e) => e.key != 'annual')) DropdownMenuItem(value: e.key, child: Text(e.value))],
           onChanged: (v) => setState(() => _type = v ?? 'personal'),
         ),
         const SizedBox(height: 12),
@@ -229,17 +245,31 @@ class _LeaveFormState extends State<_LeaveForm> with _Submit {
         const SizedBox(height: 12),
         TextField(controller: _reason, maxLines: 2, decoration: const InputDecoration(hintText: 'เหตุผล')),
         const SizedBox(height: 12),
-        OutlinedButton.icon(
+        Text(_type == 'sick' ? 'ใบรับรองแพทย์ (ลาป่วย 2 วันขึ้นไปต้องแนบ)' : 'รูปใบลา (ถ้ามี)', style: const TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        FilledButton.tonalIcon(
           onPressed: _attach,
-          icon: const Icon(Icons.attach_file, size: 18),
-          label: Text(_file == null ? 'แนบไฟล์ เช่น ใบรับรองแพทย์ (ไม่บังคับ)' : _file!.name, overflow: TextOverflow.ellipsis),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          icon: Icon(_fileName == null ? Icons.upload_file : Icons.check_circle, size: 20),
+          label: Text(_fileName == null ? (_type == 'sick' ? 'อัปโหลดใบรับรองแพทย์' : 'อัปโหลดรูปใบลา') : 'เปลี่ยนไฟล์'),
         ),
+        if (_fileName != null) Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(children: [
+            const Icon(Icons.attach_file, size: 16),
+            const SizedBox(width: 4),
+            Expanded(child: Text(_fileName!, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13))),
+            TextButton(onPressed: () => setState(() { _filePath = null; _fileName = null; }), child: const Text('ลบ')),
+          ]),
+        ),
+        if (_type == 'sick' && _fileName == null && _end.difference(_start).inDays >= 1)
+          const Padding(padding: EdgeInsets.only(top: 6), child: Text('ลาป่วยหลายวัน กรุณาอัปโหลดใบรับรองแพทย์ก่อนส่ง', style: TextStyle(fontSize: 12, color: Color(0xFFB42318)))),
         errorText(),
         const SizedBox(height: 16),
         FilledButton(
           onPressed: busy ? null : () => send(() {
             final fields = {'type': _type, 'startDate': _f.format(_start), 'endDate': _f.format(_end), 'reason': _reason.text};
-            return _file == null ? Api.submitLeave(fields) : Api.submitLeaveWithFile(fields, _file!.path!);
+            return _filePath == null ? Api.submitLeave(fields) : Api.submitLeaveWithFile(fields, _filePath!);
           }),
           child: Text(busy ? 'กำลังส่ง…' : 'ส่งใบลา'),
         ),

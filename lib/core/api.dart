@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart' show MediaType;
 
 const apiBase = String.fromEnvironment('API_BASE', defaultValue: 'https://workhrapp.vercel.app');
 const _storage = FlutterSecureStorage();
@@ -181,17 +182,49 @@ class Api {
   }
   static Future<Map<String, dynamic>> tasks() async => Map<String, dynamic>.from(await _send('GET', 'tasks'));
   static Future<void> setTaskStatus(String id, String status, [String note = '']) => _send('POST', 'tasks/status', {'id': id, 'status': status, 'note': note});
+  /// Hands in a task with a note and up to 3 photos (multipart); without photos it is the plain JSON call.
+  static Future<void> submitTask(String id, String note, List<String> filePaths) async {
+    if (filePaths.isEmpty) return setTaskStatus(id, 'submitted', note);
+    final req = http.MultipartRequest('POST', Uri.parse('$apiBase/api/v1/tasks/status'))
+      ..headers['authorization'] = 'Bearer $_token'
+      ..fields.addAll({'id': id, 'status': 'submitted', 'note': note});
+    for (final p in filePaths) {
+      req.files.add(await http.MultipartFile.fromPath('files', p, contentType: _attachmentType(p)));
+    }
+    http.Response res;
+    try {
+      res = await http.Response.fromStream(await req.send().timeout(const Duration(seconds: 90)));
+    } catch (_) {
+      throw ApiException('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต', 0);
+    }
+    if (res.statusCode == 401) { await logout(); onUnauthorized?.call(); }
+    if (res.statusCode >= 400) {
+      final data = jsonDecode(utf8.decode(res.bodyBytes));
+      throw ApiException((data is Map ? data['error'] : null)?.toString() ?? 'เกิดข้อผิดพลาด', res.statusCode);
+    }
+  }
   static Future<void> saveReport(String text) => _send('POST', 'tasks/report', {'text': text});
   static Future<Map<String, dynamic>> calendar(String month) async => Map<String, dynamic>.from(await _send('GET', 'calendar?m=$month'));
   static Future<String> webLink(String path) async => (await _send('POST', 'web-link', {'path': path}))['url'] as String;
   static Future<Map<String, dynamic>> notifications() async => Map<String, dynamic>.from(await _send('GET', 'notifications'));
   static Future<void> readNotices() => _send('POST', 'notifications', {});
+  /// The server only accepts JPG/PNG/WebP/PDF and checks the declared type, so state it explicitly (by extension) instead of relying on guessing.
+  static MediaType _attachmentType(String path) {
+    final ext = path.split('.').last.toLowerCase();
+    return switch (ext) {
+      'pdf' => MediaType('application', 'pdf'),
+      'png' => MediaType('image', 'png'),
+      'webp' => MediaType('image', 'webp'),
+      _ => MediaType('image', 'jpeg'),
+    };
+  }
+
   /// Leave request with an optional attachment (medical certificate) sent as multipart.
   static Future<void> submitLeaveWithFile(Map<String, String> fields, String filePath) async {
     final req = http.MultipartRequest('POST', Uri.parse('$apiBase/api/v1/leaves'))
       ..headers['authorization'] = 'Bearer $_token'
       ..fields.addAll(fields)
-      ..files.add(await http.MultipartFile.fromPath('file', filePath));
+      ..files.add(await http.MultipartFile.fromPath('file', filePath, contentType: _attachmentType(filePath)));
     http.Response res;
     try {
       res = await http.Response.fromStream(await req.send().timeout(const Duration(seconds: 60)));

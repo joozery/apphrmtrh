@@ -14,7 +14,7 @@ class ManagerEmployeeForm extends StatefulWidget {
 }
 
 class _State extends State<ManagerEmployeeForm> {
-  final _c = <String, TextEditingController>{for (final k in ['code', 'password', 'nickname', 'firstName', 'lastName', 'position', 'phone', 'salary', 'positionAllowance', 'shiftStart', 'shiftEnd']) k: TextEditingController()};
+  final _c = <String, TextEditingController>{for (final k in ['code', 'password', 'nickname', 'firstName', 'lastName', 'position', 'phone', 'salary', 'positionAllowance', 'diligenceAllowance', 'shiftStart', 'shiftEnd']) k: TextEditingController()};
   String _prefix = 'นาย', _branch = '';
   int _dayOff = 1;
   DateTime? _start;
@@ -47,10 +47,12 @@ class _State extends State<ManagerEmployeeForm> {
         if (_seesPay) {
           _c['salary']!.text = '${d['salary']}';
           _c['positionAllowance']!.text = '${d['positionAllowance']}';
+          _c['diligenceAllowance']!.text = '${d['diligenceAllowance'] ?? 0}';
         }
       } else {
         _c['salary']!.text = '0';
         _c['positionAllowance']!.text = '0';
+        _c['diligenceAllowance']!.text = '0';
       }
       if (mounted) setState(() { _branches = b; _loading = false; });
     } on ApiException catch (e) {
@@ -76,7 +78,7 @@ class _State extends State<ManagerEmployeeForm> {
     setState(() { _busy = true; _error = ''; });
     final body = <String, dynamic>{
       'prefix': _prefix, 'branchId': _branch, 'dayOff': _dayOff, 'startDate': ymd(_start!), 'active': _active,
-      for (final k in ['nickname', 'firstName', 'lastName', 'position', 'phone', 'shiftStart', 'shiftEnd', 'salary', 'positionAllowance']) k: _c[k]!.text.trim(),
+      for (final k in ['nickname', 'firstName', 'lastName', 'position', 'phone', 'shiftStart', 'shiftEnd', 'salary', 'positionAllowance', 'diligenceAllowance']) k: _c[k]!.text.trim(),
       if (!_edit) ...{'code': _c['code']!.text.trim(), 'password': _c['password']!.text},
     };
     final r = await confirmAndSend(
@@ -163,6 +165,7 @@ class _State extends State<ManagerEmployeeForm> {
                           const SizedBox(width: 8),
                           Expanded(child: TextField(controller: _c['positionAllowance'], keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'ค่าตำแหน่ง'))),
                         ]),
+                        if (_seesPay) TextField(controller: _c['diligenceAllowance'], keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'เบี้ยขยัน')),
                         if (_edit) CheckboxListTile(contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, value: _active, onChanged: (v) => setState(() => _active = v ?? true), title: const Text('ยังทำงานอยู่ (เอาออกเมื่อลาออก)', style: TextStyle(fontSize: 14))),
                         errorLine(_error),
                         const SizedBox(height: 10),

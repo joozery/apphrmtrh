@@ -138,7 +138,9 @@ class _RowState extends State<_Row> {
     super.initState();
     final a = widget.r['adjustment'] as Map?;
     String n(dynamic v) => v == null || v == 0 ? '' : '$v';
-    _c = {for (final f in _fields) f.$1: TextEditingController(text: n(a?[f.$1]))};
+    // Diligence starts from the employee's fixed amount unless this month's adjustment sets its own (0 is a real override).
+    final dil = a?['diligence'] ?? widget.r['defaultDiligence'];
+    _c = {for (final f in _fields) f.$1: TextEditingController(text: f.$1 == 'diligence' ? (dil == null ? '' : '$dil') : n(a?[f.$1]))};
     _absent = TextEditingController(text: n(a?['absentDays']));
     _note = TextEditingController(text: a?['note'] ?? '');
   }

@@ -66,5 +66,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>ใช้ถ่ายรูปใบลาหรือใบรับรองแพทย์เพื่อแนบกับใบลา</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>ใช้เลือกรูปใบลาหรือใบรับรองแพทย์เพื่อแนบกับใบลา</string>
 </dict>
 </plist>

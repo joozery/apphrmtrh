@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../core/api.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
@@ -36,20 +38,59 @@ class _TasksScreenState extends State<TasksScreen> {
 
   Future<void> _move(Map t, String status) async {
     String note = '';
+    final photos = <String>[];
     if (status == 'submitted') {
       final c = TextEditingController();
-      final go = await openSheet(context, Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Future<void> addPhoto(StateSetter setS) async {
+        final src = await showModalBottomSheet<ImageSource>(
+          context: context,
+          builder: (x) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            ListTile(leading: const Icon(Icons.photo_camera_outlined), title: const Text('ถ่ายรูป'), onTap: () => Navigator.pop(x, ImageSource.camera)),
+            ListTile(leading: const Icon(Icons.photo_library_outlined), title: const Text('เลือกรูปจากเครื่อง'), onTap: () => Navigator.pop(x, ImageSource.gallery)),
+          ])),
+        );
+        if (src == null) return;
+        // Scaled down (long side 2000px, JPEG) to stay under the server's 4 MB limit.
+        final picked = await ImagePicker().pickImage(source: src, maxWidth: 2000, maxHeight: 2000, imageQuality: 85);
+        if (picked != null) setS(() => photos.add(picked.path));
+      }
+      final go = await openSheet(context, StatefulBuilder(builder: (ctx, setS) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const Text('ส่งงานให้ตรวจ', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         const SizedBox(height: 12),
         TextField(controller: c, maxLength: 300, maxLines: 3, decoration: const InputDecoration(labelText: 'หมายเหตุ (ถ้ามี)')),
+        const SizedBox(height: 4),
+        const Text('รูปผลงาน (ไม่เกิน 3 รูป)', style: TextStyle(fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
-        Builder(builder: (ctx) => FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ส่งงาน'))),
-      ]));
+        FilledButton.tonalIcon(
+          onPressed: photos.length >= 3 ? null : () => addPhoto(setS),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          icon: const Icon(Icons.add_a_photo_outlined, size: 20),
+          label: Text(photos.isEmpty ? 'อัปโหลดรูปผลงาน' : 'เพิ่มรูป (${photos.length}/3)'),
+        ),
+        if (photos.isNotEmpty) Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final p in photos) Stack(clipBehavior: Clip.none, children: [
+              ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.file(File(p), width: 84, height: 84, fit: BoxFit.cover)),
+              Positioned(right: -6, top: -6, child: InkWell(
+                onTap: () => setS(() => photos.remove(p)),
+                child: const CircleAvatar(radius: 12, backgroundColor: Colors.black87, child: Icon(Icons.close, size: 14, color: Colors.white)),
+              )),
+            ]),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ส่งงาน')),
+      ])));
       if (go != true) return;
       note = c.text;
     }
     try {
-      await Api.setTaskStatus(t['id'] as String, status, note);
+      if (status == 'submitted') {
+        await Api.submitTask(t['id'] as String, note, photos);
+      } else {
+        await Api.setTaskStatus(t['id'] as String, status, note);
+      }
       await _load();
     } on ApiException catch (e) {
       if (mounted) toast(context, e.message);

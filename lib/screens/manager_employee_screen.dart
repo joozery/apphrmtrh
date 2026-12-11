@@ -124,6 +124,7 @@ class _ManagerEmployeeScreenState extends State<ManagerEmployeeScreen> {
           ('เวลาทำงาน', '${d['shiftStart']} – ${d['shiftEnd']}'),
           if (d.containsKey('salary')) ('เงินเดือน', baht(d['salary'] as num)),
           if (d.containsKey('salary')) ('ค่าตำแหน่ง', baht(d['positionAllowance'] as num)),
+          if (d.containsKey('salary')) ('เบี้ยขยัน', baht((d['diligenceAllowance'] ?? 0) as num)),
         ])),
         _box('วันลาที่ใช้ไปปีนี้', _kv([('ลาพักร้อน', '${used['annual']} วัน'), ('ลาป่วย', '${used['sick']} วัน'), ('ลากิจ', '${used['personal']} วัน'), ('ลาอื่นๆ', '${used['other']} วัน')])),
         if (tasks.isNotEmpty) _box('งานที่ค้าง', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
