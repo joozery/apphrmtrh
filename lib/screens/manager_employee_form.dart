@@ -14,7 +14,7 @@ class ManagerEmployeeForm extends StatefulWidget {
 }
 
 class _State extends State<ManagerEmployeeForm> {
-  final _c = <String, TextEditingController>{for (final k in ['code', 'password', 'nickname', 'firstName', 'lastName', 'position', 'phone', 'salary', 'positionAllowance', 'diligenceAllowance', 'shiftStart', 'shiftEnd']) k: TextEditingController()};
+  final _c = <String, TextEditingController>{for (final k in ['code', 'password', 'nickname', 'firstName', 'lastName', 'position', 'phone', 'salary', 'positionAllowance', 'diligenceAllowance', 'shiftStart', 'shiftEnd', 'department', 'idCard', 'bankName', 'bankAccount', 'emergencyName', 'emergencyPhone', 'emergencyRelation']) k: TextEditingController()};
   String _prefix = 'นาย', _branch = '';
   int _dayOff = 1;
   DateTime? _start;
@@ -41,7 +41,7 @@ class _State extends State<ManagerEmployeeForm> {
         _start = DateTime.tryParse(d['startDate']);
         _active = d['active'] == true;
         _seesPay = d.containsKey('salary');
-        for (final k in ['nickname', 'firstName', 'lastName', 'position', 'phone', 'shiftStart', 'shiftEnd']) {
+        for (final k in ['nickname', 'firstName', 'lastName', 'position', 'phone', 'shiftStart', 'shiftEnd', 'department', 'idCard', 'bankName', 'bankAccount', 'emergencyName', 'emergencyPhone', 'emergencyRelation']) {
           _c[k]!.text = '${d[k] ?? ''}';
         }
         if (_seesPay) {
@@ -78,7 +78,7 @@ class _State extends State<ManagerEmployeeForm> {
     setState(() { _busy = true; _error = ''; });
     final body = <String, dynamic>{
       'prefix': _prefix, 'branchId': _branch, 'dayOff': _dayOff, 'startDate': ymd(_start!), 'active': _active,
-      for (final k in ['nickname', 'firstName', 'lastName', 'position', 'phone', 'shiftStart', 'shiftEnd', 'salary', 'positionAllowance', 'diligenceAllowance']) k: _c[k]!.text.trim(),
+      for (final k in ['nickname', 'firstName', 'lastName', 'position', 'phone', 'shiftStart', 'shiftEnd', 'salary', 'positionAllowance', 'diligenceAllowance', 'department', 'idCard', 'bankName', 'bankAccount', 'emergencyName', 'emergencyPhone', 'emergencyRelation']) k: _c[k]!.text.trim(),
       if (!_edit) ...{'code': _c['code']!.text.trim(), 'password': _c['password']!.text},
     };
     final r = await confirmAndSend(
@@ -166,6 +166,19 @@ class _State extends State<ManagerEmployeeForm> {
                           Expanded(child: TextField(controller: _c['positionAllowance'], keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'ค่าตำแหน่ง'))),
                         ]),
                         if (_seesPay) TextField(controller: _c['diligenceAllowance'], keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'เบี้ยขยัน')),
+                        _tf('department', 'แผนก', max: 60),
+                        _tf('idCard', 'เลขบัตรประชาชน (13 หลัก)', type: TextInputType.number, max: 17),
+                        Row(children: [
+                          Expanded(child: _tf('bankName', 'ธนาคาร', max: 40)),
+                          const SizedBox(width: 8),
+                          Expanded(child: _tf('bankAccount', 'เลขบัญชี', type: TextInputType.number, max: 25)),
+                        ]),
+                        _tf('emergencyName', 'ผู้ติดต่อฉุกเฉิน: ชื่อ', max: 80),
+                        Row(children: [
+                          Expanded(child: _tf('emergencyPhone', 'โทรศัพท์', type: TextInputType.phone, max: 30)),
+                          const SizedBox(width: 8),
+                          Expanded(child: _tf('emergencyRelation', 'ความสัมพันธ์', max: 40)),
+                        ]),
                         if (_edit) CheckboxListTile(contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, value: _active, onChanged: (v) => setState(() => _active = v ?? true), title: const Text('ยังทำงานอยู่ (เอาออกเมื่อลาออก)', style: TextStyle(fontSize: 14))),
                         errorLine(_error),
                         const SizedBox(height: 10),

@@ -91,6 +91,17 @@ class _State extends State<ManagerTasksScreen> {
                       Expanded(child: Text(t['title'], style: const TextStyle(fontWeight: FontWeight.w700))),
                       const SizedBox(width: 8),
                       softBadge(_status[t['status']]!.$1, _status[t['status']]!.$2, _status[t['status']]!.$3),
+                      InkWell(
+                        onTap: () async {
+                          final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+                            title: const Text('ลบงานนี้?'), content: Text(t['title'] as String),
+                            actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('ยกเลิก')), TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('ลบ', style: TextStyle(color: Color(0xFFB42318))))],
+                          ));
+                          if (ok != true) return;
+                          try { await Api.managerDeleteTask(t['id'] as String); _load(); } on ApiException catch (e) { if (context.mounted) toast(context, e.message); }
+                        },
+                        child: const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.delete_outline, size: 20, color: Color(0xFF8A8A84))),
+                      ),
                     ]),
                     const SizedBox(height: 4),
                     Text('${t['who']} · กำหนด ${thaiShort(t['dueDate'])}${t['status'] != 'done' && (t['dueDate'] as String).compareTo(_today) < 0 ? ' · เลยกำหนด' : ''}', style: const TextStyle(fontSize: 12, color: mMuted)),

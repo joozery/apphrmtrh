@@ -23,7 +23,7 @@ class ManagerAttendanceScreen extends StatefulWidget {
 
 class _ManagerAttendanceScreenState extends State<ManagerAttendanceScreen> {
   String? _date;
-  String _filter = 'all';
+  String _filter = 'all', _q = '', _branch = '';
   Map<String, dynamic>? _d;
   String? _error;
 
@@ -87,7 +87,9 @@ class _ManagerAttendanceScreenState extends State<ManagerAttendanceScreen> {
     final today = d?['today'] as String?;
     final isToday = _date != null && _date == today;
     int count(String k) => k == 'all' ? rows.length : rows.where((r) => r['status'] == k).length;
-    final shown = _filter == 'all' ? rows : rows.where((r) => r['status'] == _filter).toList();
+    final branches = {for (final r in rows) if ((r['branch'] as String?)?.isNotEmpty ?? false) r['branch'] as String}.toList()..sort();
+    final q = _q.trim().toLowerCase();
+    final shown = rows.where((r) => (_filter == 'all' || r['status'] == _filter) && (_branch.isEmpty || r['branch'] == _branch) && (q.isEmpty || '${r['name']} ${r['code']} ${r['position'] ?? ''}'.toLowerCase().contains(q))).toList();
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 24), children: [
@@ -100,6 +102,16 @@ class _ManagerAttendanceScreenState extends State<ManagerAttendanceScreen> {
         ]),
         const SizedBox(height: 14),
         SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final f in _filters) _chip(f.$1, f.$2, count(f.$1))])),
+        const SizedBox(height: 10),
+        TextField(onChanged: (v) => setState(() => _q = v), decoration: const InputDecoration(prefixIcon: Icon(Icons.search, size: 20), hintText: 'ค้นหาชื่อ / รหัส / ตำแหน่ง', isDense: true)),
+        if (branches.length > 1) Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: DropdownButtonFormField<String>(
+            initialValue: _branch, isDense: true,
+            items: [const DropdownMenuItem(value: '', child: Text('ทุกสาขา')), for (final b in branches) DropdownMenuItem(value: b, child: Text(b))],
+            onChanged: (v) => setState(() => _branch = v ?? ''),
+          ),
+        ),
         const SizedBox(height: 14),
         if (_error != null) Padding(padding: const EdgeInsets.all(28), child: Center(child: Text(_error!, style: const TextStyle(color: Color(0xFFA32B39)))))
         else if (d == null) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
