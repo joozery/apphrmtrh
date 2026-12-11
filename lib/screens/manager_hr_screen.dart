@@ -1,0 +1,402 @@
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import '../core/api.dart';
+import '../core/ui.dart';
+import '../core/widgets.dart';
+import 'attachment_viewer.dart';
+import 'login_screen.dart';
+
+const _card = BoxDecoration(color: Colors.white, borderRadius: BorderRadius.all(Radius.circular(14)), border: Border.fromBorderSide(BorderSide(color: Color(0xFFECECE8))));
+const _muted = TextStyle(fontSize: 12, color: Color(0xFF6B6B66));
+String _today() => DateTime.now().toIso8601String().substring(0, 10);
+
+/// HR history of one employee: appraisals, warnings, salary changes, notes (dashboard "ประวัติ").
+class ManagerRecordsScreen extends StatefulWidget {
+  const ManagerRecordsScreen({super.key, required this.id});
+  final String id;
+  @override
+  State<ManagerRecordsScreen> createState() => _RecordsState();
+}
+
+class _RecordsState extends State<ManagerRecordsScreen> {
+  List? _rows;
+  String? _error;
+  @override
+  void initState() { super.initState(); _load(); }
+  Future<void> _load() async {
+    try {
+      final r = await Api.managerRecords(widget.id);
+      if (mounted) setState(() { _rows = r; _error = null; });
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SubPage(
+        title: 'ประวัติพนักงาน',
+        trailing: managerPill(),
+        child: _error != null
+            ? Center(child: Text(_error!))
+            : _rows == null
+                ? const Center(child: CircularProgressIndicator())
+                : RefreshIndicator(
+                    onRefresh: _load,
+                    child: ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 24), children: [
+                      FilledButton.icon(
+                        onPressed: () async {
+                          if (await openSheet(context, _RecordForm(id: widget.id)) == true) _load();
+                        },
+                        icon: const Icon(Icons.add), label: const Text('เพิ่มบันทึก (ประเมิน / ใบเตือน / ทั่วไป)'),
+                      ),
+                      const SizedBox(height: 12),
+                      if (_rows!.isEmpty) const Padding(padding: EdgeInsets.all(30), child: Center(child: Text('ยังไม่มีประวัติ', style: TextStyle(color: Color(0xFF8A8A84))))),
+                      for (final r in _rows!.cast<Map>()) Container(
+                        margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(12), decoration: _card,
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Row(children: [
+                            softBadge(r['label'] as String, const Color(0xFFF1F1EE), const Color(0xFF333333)),
+                            if (r['score'] != null) Padding(padding: const EdgeInsets.only(left: 8), child: Text('${'★' * (r['score'] as int)}${'☆' * (5 - (r['score'] as int))}', style: const TextStyle(color: Color(0xFFD97706)))),
+                            const Spacer(),
+                            Text(thaiShort(r['date'] as String), style: _muted),
+                          ]),
+                          const SizedBox(height: 6),
+                          Text(r['text'] as String),
+                        ]),
+                      ),
+                    ]),
+                  ),
+      );
+}
+
+class _RecordForm extends StatefulWidget {
+  const _RecordForm({required this.id});
+  final String id;
+  @override
+  State<_RecordForm> createState() => _RecordFormState();
+}
+
+class _RecordFormState extends State<_RecordForm> {
+  String _kind = 'appraisal';
+  int _score = 3;
+  final _text = TextEditingController();
+  String _date = _today();
+  bool _busy = false;
+
+  Future<void> _save() async {
+    setState(() => _busy = true);
+    try {
+      await Api.managerAddRecord(widget.id, {'kind': _kind, 'date': _date, 'text': _text.text, if (_kind == 'appraisal') 'score': _score});
+      if (mounted) Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (mounted) { toast(context, e.message); setState(() => _busy = false); }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('เพิ่มบันทึก', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 12),
+        SegmentedButton<String>(
+          segments: const [ButtonSegment(value: 'appraisal', label: Text('ประเมิน')), ButtonSegment(value: 'warning', label: Text('ใบเตือน')), ButtonSegment(value: 'note', label: Text('ทั่วไป'))],
+          selected: {_kind}, onSelectionChanged: (s) => setState(() => _kind = s.first),
+        ),
+        if (_kind == 'appraisal') ...[
+          const SizedBox(height: 10),
+          Row(children: [for (var i = 1; i <= 5; i++) IconButton(onPressed: () => setState(() => _score = i), icon: Icon(i <= _score ? Icons.star : Icons.star_border, color: const Color(0xFFD97706)))]),
+        ],
+        const SizedBox(height: 8),
+        OutlinedButton(
+          onPressed: () async {
+            final d = await showDatePicker(context: context, initialDate: DateTime.parse(_date), firstDate: DateTime(2020), lastDate: DateTime.now().add(const Duration(days: 1)));
+            if (d != null) setState(() => _date = d.toIso8601String().substring(0, 10));
+          },
+          child: Text('วันที่ ${thaiDate(_date)}'),
+        ),
+        const SizedBox(height: 8),
+        TextField(controller: _text, maxLines: 4, maxLength: 1000, decoration: const InputDecoration(labelText: 'รายละเอียด', border: OutlineInputBorder())),
+        FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? 'กำลังบันทึก…' : 'บันทึก')),
+      ]);
+}
+
+/// HR-only files of one employee (contract, ID copy, certificates).
+class ManagerEmployeeDocsScreen extends StatefulWidget {
+  const ManagerEmployeeDocsScreen({super.key, required this.id});
+  final String id;
+  @override
+  State<ManagerEmployeeDocsScreen> createState() => _DocsState();
+}
+
+class _DocsState extends State<ManagerEmployeeDocsScreen> {
+  List? _rows;
+  String? _error;
+  bool _busy = false;
+  static const _kinds = {'contract': 'สัญญาจ้าง', 'idcopy': 'สำเนาบัตรประชาชน/ทะเบียนบ้าน', 'certificate': 'วุฒิการศึกษา/ใบรับรอง', 'other': 'อื่นๆ'};
+  @override
+  void initState() { super.initState(); _load(); }
+  Future<void> _load() async {
+    try {
+      final r = await Api.managerEmployeeDocs(widget.id);
+      if (mounted) setState(() { _rows = r; _error = null; });
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
+
+  Future<void> _add() async {
+    final kind = await showModalBottomSheet<String>(
+      context: context,
+      builder: (c) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Padding(padding: EdgeInsets.all(14), child: Text('ประเภทเอกสาร', style: TextStyle(fontWeight: FontWeight.w800))),
+        for (final e in _kinds.entries) ListTile(title: Text(e.value), onTap: () => Navigator.pop(c, e.key)),
+      ])),
+    );
+    if (kind == null || !mounted) return;
+    final src = await showModalBottomSheet<String>(
+      context: context,
+      builder: (c) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(leading: const Icon(Icons.photo_camera_outlined), title: const Text('ถ่ายรูป'), onTap: () => Navigator.pop(c, 'camera')),
+        ListTile(leading: const Icon(Icons.photo_library_outlined), title: const Text('เลือกรูปจากแกลเลอรี'), onTap: () => Navigator.pop(c, 'gallery')),
+        ListTile(leading: const Icon(Icons.picture_as_pdf_outlined), title: const Text('เลือกไฟล์ PDF'), onTap: () => Navigator.pop(c, 'pdf')),
+      ])),
+    );
+    if (src == null) return;
+    String? path;
+    if (src == 'pdf') {
+      final r = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['pdf']);
+      if (r.isNotEmpty) path = r.first.path;
+    } else {
+      final x = await ImagePicker().pickImage(source: src == 'camera' ? ImageSource.camera : ImageSource.gallery, maxWidth: 2000, maxHeight: 2000, imageQuality: 85);
+      path = x?.path;
+    }
+    if (path == null) return;
+    setState(() => _busy = true);
+    try {
+      await Api.managerUpload('manager/employees/${widget.id}/documents', path, {'kind': kind});
+      await _load();
+      if (mounted) toast(context, 'อัปโหลดแล้ว');
+    } on ApiException catch (e) {
+      if (mounted) toast(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _delete(Map d) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('ลบเอกสาร?'), content: Text('${d['title']} (${d['name']})'),
+        actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('ยกเลิก')), TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('ลบ'))],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await Api.managerDeleteEmployeeDoc(widget.id, d['id'] as String);
+      _load();
+    } on ApiException catch (e) {
+      if (mounted) toast(context, e.message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SubPage(
+        title: 'เอกสารพนักงาน',
+        trailing: managerPill(),
+        child: _error != null
+            ? Center(child: Text(_error!))
+            : _rows == null
+                ? const Center(child: CircularProgressIndicator())
+                : RefreshIndicator(
+                    onRefresh: _load,
+                    child: ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 24), children: [
+                      FilledButton.icon(onPressed: _busy ? null : _add, icon: const Icon(Icons.upload_file), label: Text(_busy ? 'กำลังอัปโหลด…' : 'อัปโหลดเอกสาร')),
+                      const SizedBox(height: 12),
+                      if (_rows!.isEmpty) const Padding(padding: EdgeInsets.all(30), child: Center(child: Text('ยังไม่มีเอกสาร', style: TextStyle(color: Color(0xFF8A8A84))))),
+                      for (final d in _rows!.cast<Map>()) Container(
+                        margin: const EdgeInsets.only(bottom: 8), decoration: _card,
+                        child: ListTile(
+                          leading: Icon((d['type'] as String).startsWith('image/') ? Icons.image_outlined : Icons.picture_as_pdf_outlined),
+                          title: Text(d['title'] as String, style: const TextStyle(fontWeight: FontWeight.w600)),
+                          subtitle: Text('${d['kindLabel']} · ${d['name']}', style: _muted),
+                          onTap: () => openAttachment(context, kind: 'empdoc', id: widget.id, doc: d['id'] as String),
+                          trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _delete(d)),
+                        ),
+                      ),
+                    ]),
+                  ),
+      );
+}
+
+/// AI performance summary for one employee and month (uses the AI key the executive saved in the dashboard).
+class ManagerAiScreen extends StatefulWidget {
+  const ManagerAiScreen({super.key, required this.id});
+  final String id;
+  @override
+  State<ManagerAiScreen> createState() => _AiState();
+}
+
+class _AiState extends State<ManagerAiScreen> {
+  String _month = _today().substring(0, 7);
+  Map<String, dynamic>? _d;
+  bool _busy = false;
+  @override
+  void initState() { super.initState(); _load(); }
+  Future<void> _load() async {
+    setState(() => _d = null);
+    try {
+      final d = await Api.managerAiReport(widget.id, _month);
+      if (mounted) setState(() => _d = d);
+    } on ApiException catch (e) {
+      if (mounted) { toast(context, e.message); setState(() => _d = {'configured': false}); }
+    }
+  }
+
+  void _shift(int by) {
+    final y = int.parse(_month.substring(0, 4)), m = int.parse(_month.substring(5, 7));
+    final d = DateTime(y, m + by);
+    setState(() => _month = '${d.year}-${d.month.toString().padLeft(2, '0')}');
+    _load();
+  }
+
+  Future<void> _generate() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('สร้างรายงานด้วย AI?'),
+        content: const Text('ใช้โควตาการเรียก AI ของเดือนนี้ และข้อมูลสรุป (ใช้รหัสพนักงาน ไม่ส่งชื่อ) จะถูกส่งไปยังผู้ให้บริการ AI ที่ตั้งค่าไว้'),
+        actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('ยกเลิก')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('สร้างรายงาน'))],
+      ),
+    );
+    if (ok != true) return;
+    setState(() => _busy = true);
+    try {
+      final d = await Api.managerAiGenerate(widget.id, _month);
+      if (mounted) setState(() => _d = d);
+    } on ApiException catch (e) {
+      if (mounted) toast(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = _d;
+    final report = d?['report'] as Map?;
+    return SubPage(
+      title: 'วิเคราะห์ผลงานด้วย AI',
+      trailing: managerPill(),
+      child: d == null
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 24), children: [
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                IconButton(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left)),
+                Text(thaiMonth(_month), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                IconButton(onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right)),
+              ]),
+              if (d['configured'] != true) const Padding(padding: EdgeInsets.all(12), child: Text('ยังไม่ได้ตั้งค่า AI — ผู้บริหารตั้งค่า API key ได้ที่ HR Dashboard › ตั้งค่า › เชื่อมต่อ/API', style: _muted))
+              else FilledButton.icon(onPressed: _busy ? null : _generate, icon: const Icon(Icons.auto_awesome), label: Text(_busy ? 'AI กำลังวิเคราะห์…' : report != null ? 'สร้างใหม่' : 'สร้างด้วย AI')),
+              const SizedBox(height: 12),
+              if (report != null) Container(
+                padding: const EdgeInsets.all(14), decoration: _card,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SelectableText(report['text'] as String),
+                  const SizedBox(height: 10),
+                  Text('${report['provider']}/${report['model']} · เป็นข้อเสนอแนะประกอบการตัดสินใจ โปรดตรวจสอบกับข้อมูลจริงก่อนใช้', style: _muted),
+                ]),
+              )
+              else if (d['configured'] == true) const Text('ยังไม่มีรายงานของเดือนนี้', style: _muted),
+            ]),
+    );
+  }
+}
+
+/// The signed-in manager changes their own password, then signs in again (the old session stops working).
+class ManagerChangePasswordScreen extends StatefulWidget {
+  const ManagerChangePasswordScreen({super.key});
+  @override
+  State<ManagerChangePasswordScreen> createState() => _PwState();
+}
+
+class _PwState extends State<ManagerChangePasswordScreen> {
+  final _cur = TextEditingController(), _new = TextEditingController(), _again = TextEditingController();
+  bool _busy = false;
+  Future<void> _save() async {
+    if (_new.text != _again.text) { toast(context, 'รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน'); return; }
+    setState(() => _busy = true);
+    try {
+      await Api.managerChangeOwnPassword(_cur.text, _new.text);
+      await Api.logout();
+      if (!mounted) return;
+      toast(context, 'เปลี่ยนรหัสผ่านแล้ว กรุณาเข้าสู่ระบบใหม่');
+      Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
+    } on ApiException catch (e) {
+      if (mounted) { toast(context, e.message); setState(() => _busy = false); }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SubPage(
+        title: 'เปลี่ยนรหัสผ่านของฉัน',
+        trailing: managerPill(),
+        child: ListView(padding: const EdgeInsets.all(16), children: [
+          Text('บัญชี: ${Api.managerLabel}', style: _muted),
+          const SizedBox(height: 12),
+          TextField(controller: _cur, obscureText: true, decoration: const InputDecoration(labelText: 'รหัสผ่านปัจจุบัน', border: OutlineInputBorder())),
+          const SizedBox(height: 10),
+          TextField(controller: _new, obscureText: true, decoration: const InputDecoration(labelText: 'รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)', border: OutlineInputBorder())),
+          const SizedBox(height: 10),
+          TextField(controller: _again, obscureText: true, decoration: const InputDecoration(labelText: 'ยืนยันรหัสผ่านใหม่', border: OutlineInputBorder())),
+          const SizedBox(height: 14),
+          FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? 'กำลังบันทึก…' : 'เปลี่ยนรหัสผ่าน')),
+        ]),
+      );
+}
+
+/// Changes an employee's profile photo from the camera or gallery.
+Future<void> changeEmployeePhoto(BuildContext context, String id) async {
+  final src = await showModalBottomSheet<ImageSource>(
+    context: context,
+    builder: (c) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      ListTile(leading: const Icon(Icons.photo_camera_outlined), title: const Text('ถ่ายรูป'), onTap: () => Navigator.pop(c, ImageSource.camera)),
+      ListTile(leading: const Icon(Icons.photo_library_outlined), title: const Text('เลือกรูปจากแกลเลอรี'), onTap: () => Navigator.pop(c, ImageSource.gallery)),
+    ])),
+  );
+  if (src == null) return;
+  final x = await ImagePicker().pickImage(source: src, maxWidth: 1200, maxHeight: 1200, imageQuality: 85);
+  if (x == null || !context.mounted) return;
+  try {
+    await Api.managerUpload('manager/employees/$id/photo', x.path, {});
+    if (context.mounted) toast(context, 'เปลี่ยนรูปแล้ว');
+  } on ApiException catch (e) {
+    if (context.mounted) toast(context, e.message);
+  }
+}
+
+/// PDPA erasure of a former employee (executives only): the employee code must be typed to confirm.
+Future<bool> anonymizeEmployeeFlow(BuildContext context, String id, String code) async {
+  final c = TextEditingController();
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (d) => AlertDialog(
+      title: const Text('ลบข้อมูลส่วนบุคคล (PDPA)'),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('ลบชื่อ เลขบัตร บัญชีธนาคาร รูป และเอกสารของพนักงานที่ลาออกถาวร ย้อนกลับไม่ได้ (ประวัติเงินเดือนยังเก็บไว้ตามกฎหมาย)', style: TextStyle(fontSize: 13)),
+        const SizedBox(height: 10),
+        TextField(controller: c, decoration: InputDecoration(labelText: 'พิมพ์รหัสพนักงาน $code เพื่อยืนยัน', border: const OutlineInputBorder())),
+      ]),
+      actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('ยกเลิก')), TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('ลบถาวร', style: TextStyle(color: Color(0xFFB42318))))],
+    ),
+  );
+  if (ok != true) return false;
+  try {
+    await Api.managerAnonymize(id, c.text);
+    if (context.mounted) toast(context, 'ลบข้อมูลแล้ว');
+    return true;
+  } on ApiException catch (e) {
+    if (context.mounted) toast(context, e.message);
+    return false;
+  }
+}

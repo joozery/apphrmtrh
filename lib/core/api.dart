@@ -115,8 +115,49 @@ class Api {
   static Future<Map<String, dynamic>> managerPayroll(String month) async => Map<String, dynamic>.from(await _send('GET', 'manager/payroll?month=$month'));
   static Future<void> managerPayrollAct(Map<String, dynamic> body) => _send('POST', 'manager/payroll', body);
   /// One-minute link to a leave attachment (kind 'leave') or a task photo (kind 'task', n = index) for HR / executives.
-  static Future<Map<String, dynamic>> managerFileLink(String kind, String id, [int n = 0]) async =>
-      Map<String, dynamic>.from(await _send('GET', 'manager/files?kind=$kind&id=${Uri.encodeQueryComponent(id)}&n=$n'));
+  static Future<Map<String, dynamic>> managerFileLink(String kind, String id, [int n = 0, String doc = '']) async =>
+      Map<String, dynamic>.from(await _send('GET', 'manager/files?kind=$kind&id=${Uri.encodeQueryComponent(id)}&n=$n&doc=${Uri.encodeQueryComponent(doc)}'));
+
+  // HR history, files, photo, AI report, PDPA, own password (employee detail for HR / executives)
+  static Future<List> managerRecords(String id) async => (await _send('GET', 'manager/employees/$id/records'))['rows'] as List;
+  static Future<void> managerAddRecord(String id, Map<String, dynamic> body) => _send('POST', 'manager/employees/$id/records', body);
+  static Future<List> managerEmployeeDocs(String id) async => (await _send('GET', 'manager/employees/$id/documents'))['rows'] as List;
+  static Future<void> managerDeleteEmployeeDoc(String id, String doc) => _send('DELETE', 'manager/employees/$id/documents?doc=$doc');
+  static Future<Map<String, dynamic>> managerAiReport(String id, String month) async => Map<String, dynamic>.from(await _send('GET', 'manager/employees/$id/ai?month=$month'));
+  static Future<Map<String, dynamic>> managerAiGenerate(String id, String month) async {
+    final uri = Uri.parse('$apiBase/api/v1/manager/employees/$id/ai');
+    http.Response res;
+    try {
+      res = await http.post(uri, headers: {'content-type': 'application/json', 'authorization': 'Bearer $_token'}, body: jsonEncode({'month': month})).timeout(const Duration(seconds: 90));
+    } catch (_) {
+      throw ApiException('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ หรือ AI ใช้เวลานานเกินไป', 0);
+    }
+    final data = jsonDecode(utf8.decode(res.bodyBytes));
+    if (res.statusCode >= 400) throw ApiException((data is Map ? data['error'] : null)?.toString() ?? 'เกิดข้อผิดพลาด', res.statusCode);
+    return Map<String, dynamic>.from(data as Map);
+  }
+  static Future<void> managerAnonymize(String id, String code) => _send('POST', 'manager/employees/$id/anonymize', {'code': code});
+  /// Changes the signed-in manager's own password; the old token stops working, so the caller signs out afterwards.
+  static Future<void> managerChangeOwnPassword(String current, String next) => _send('POST', 'manager/me/password', {'current': current, 'next': next});
+
+  /// Multipart upload for HR (profile photo: field 'file' only; employee document: plus kind/title).
+  static Future<void> managerUpload(String path, String filePath, Map<String, String> fields) async {
+    final req = http.MultipartRequest('POST', Uri.parse('$apiBase/api/v1/$path'))
+      ..headers['authorization'] = 'Bearer $_token'
+      ..fields.addAll(fields)
+      ..files.add(await http.MultipartFile.fromPath('file', filePath, contentType: _attachmentType(filePath)));
+    http.Response res;
+    try {
+      res = await http.Response.fromStream(await req.send().timeout(const Duration(seconds: 60)));
+    } catch (_) {
+      throw ApiException('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต', 0);
+    }
+    if (res.statusCode == 401) { await logout(); onUnauthorized?.call(); }
+    if (res.statusCode >= 400) {
+      final data = jsonDecode(utf8.decode(res.bodyBytes));
+      throw ApiException((data is Map ? data['error'] : null)?.toString() ?? 'เกิดข้อผิดพลาด', res.statusCode);
+    }
+  }
   static Future<Map<String, dynamic>> managerSettings() async => Map<String, dynamic>.from(await _send('GET', 'manager/settings'));
   static Future<void> managerSaveSettings(Map<String, dynamic> body) => _send('POST', 'manager/settings', body);
 

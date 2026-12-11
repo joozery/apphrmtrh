@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'manager_employee_form.dart';
+import 'manager_hr_screen.dart';
 import '../core/api.dart';
 import '../core/ui.dart';
 import '../core/widgets.dart';
@@ -125,6 +126,25 @@ class _ManagerEmployeeScreenState extends State<ManagerEmployeeScreen> {
           if (d.containsKey('salary')) ('เงินเดือน', baht(d['salary'] as num)),
           if (d.containsKey('salary')) ('ค่าตำแหน่ง', baht(d['positionAllowance'] as num)),
           if (d.containsKey('salary')) ('เบี้ยขยัน', baht((d['diligenceAllowance'] ?? 0) as num)),
+        ])),
+        if (d['emergency'] != null) _box('ผู้ติดต่อฉุกเฉิน', _kv([
+          ('ชื่อ', (d['emergency'] as Map)['name'] as String),
+          ('โทรศัพท์', (d['emergency'] as Map)['phone'] as String),
+          ('ความสัมพันธ์', (d['emergency'] as Map)['relation'] as String),
+        ])),
+        _box('งานของ HR', Column(children: [
+          const SizedBox(height: 6),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            OutlinedButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ManagerRecordsScreen(id: widget.id))), icon: const Icon(Icons.history, size: 18), label: const Text('ประวัติ/ประเมิน')),
+            OutlinedButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ManagerEmployeeDocsScreen(id: widget.id))), icon: const Icon(Icons.folder_outlined, size: 18), label: const Text('เอกสาร')),
+            OutlinedButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ManagerAiScreen(id: widget.id))), icon: const Icon(Icons.auto_awesome, size: 18), label: const Text('AI วิเคราะห์')),
+            OutlinedButton.icon(onPressed: () async { await changeEmployeePhoto(context, widget.id); _load(); }, icon: const Icon(Icons.photo_camera_outlined, size: 18), label: const Text('เปลี่ยนรูป')),
+            if ((d['me'] as Map?)?['role'] == 'executive' && d['active'] != true) OutlinedButton.icon(
+              onPressed: () async { if (await anonymizeEmployeeFlow(context, widget.id, d['code'] as String) && mounted) Navigator.pop(context); },
+              icon: const Icon(Icons.delete_forever_outlined, size: 18, color: Color(0xFFB42318)), label: const Text('ลบข้อมูล PDPA', style: TextStyle(color: Color(0xFFB42318))),
+            ),
+          ]),
+          if (d['pdpaConsent'] != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text('ยินยอม PDPA แล้ว ${thaiDate((d['pdpaConsent'] as String).substring(0, 10))}', style: _muted)),
         ])),
         _box('วันลาที่ใช้ไปปีนี้', _kv([('ลาป่วย', '${used['sick']} วัน'), ('ลากิจ', '${used['personal']} วัน'), ('ลาอื่นๆ', '${used['other']} วัน')])),
         if (tasks.isNotEmpty) _box('งานที่ค้าง', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -8,9 +8,9 @@ import '../core/ui.dart';
 
 /// Opens an attachment an employee uploaded (leave medical certificate or a task photo) for HR / executives.
 /// Photos open in a zoomable viewer; a PDF is downloaded and handed to the share sheet (open in another app / save).
-Future<void> openAttachment(BuildContext context, {required String kind, required String id, int n = 0}) async {
+Future<void> openAttachment(BuildContext context, {required String kind, required String id, int n = 0, String doc = ''}) async {
   try {
-    final f = await Api.managerFileLink(kind, id, n);
+    final f = await Api.managerFileLink(kind, id, n, doc);
     final url = f['url'] as String, type = f['type'] as String, name = f['name'] as String;
     if (!context.mounted) return;
     if (type.startsWith('image/')) {

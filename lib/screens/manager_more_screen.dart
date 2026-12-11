@@ -5,6 +5,7 @@ import 'login_screen.dart';
 import 'manager_announcements_screen.dart';
 import 'manager_behalf_screen.dart';
 import 'manager_holidays_screen.dart';
+import 'manager_hr_screen.dart';
 import 'manager_audit_screen.dart';
 import 'manager_documents_screen.dart';
 import 'manager_payroll_screen.dart';
@@ -54,6 +55,7 @@ class _MoreState extends State<ManagerMoreScreen> {
           (LucideIcons.megaphone, 'ข่าวสาร', const ManagerAnnouncementsScreen()),
           (LucideIcons.calendarHeart, 'วันหยุดบริษัท', const ManagerHolidaysScreen()),
           (LucideIcons.settings, 'ตั้งค่า (เวลาทำงาน / สิทธิ์วันลา)', const ManagerSettingsScreen()),
+          (LucideIcons.keyRound, 'เปลี่ยนรหัสผ่านของฉัน', const ManagerChangePasswordScreen()),
           if (Api.managerLabel.startsWith('ผู้บริหาร')) (LucideIcons.scrollText, 'ประวัติการใช้งาน', const ManagerAuditScreen()),
         ]),
         const SizedBox(height: 12),
