@@ -5,7 +5,7 @@ import '../core/ui.dart';
 import '../core/widgets.dart';
 import 'manager_forms.dart';
 
-const _leave = {'annual': 'ลาพักร้อน', 'sick': 'ลาป่วย', 'personal': 'ลากิจ', 'other': 'ลาอื่นๆ'};
+const _leave = {'sick': 'ลาป่วย', 'personal': 'ลากิจ', 'other': 'ลาอื่นๆ'};
 
 /// Record a leave or cash advance on behalf of an employee (web: /m/approvals/new).
 class ManagerBehalfScreen extends StatefulWidget {

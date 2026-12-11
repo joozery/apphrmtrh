@@ -5,7 +5,7 @@ import 'manager_branches_screen.dart';
 import 'manager_forms.dart';
 import 'manager_users_screen.dart';
 
-const _quota = [('annual', 'ลาพักร้อน'), ('sick', 'ลาป่วย'), ('personal', 'ลากิจ'), ('other', 'ลาอื่นๆ')];
+const _quota = [('sick', 'ลาป่วย'), ('personal', 'ลากิจ'), ('other', 'ลาอื่นๆ')];
 
 /// Work time, leave quota and (executive) pay visibility — web /m/settings.
 class ManagerSettingsScreen extends StatefulWidget {
@@ -16,6 +16,7 @@ class ManagerSettingsScreen extends StatefulWidget {
 
 class _State extends State<ManagerSettingsScreen> {
   final _start = TextEditingController(), _end = TextEditingController(), _pct = TextEditingController();
+  final _penalty = TextEditingController(), _grace = TextEditingController(), _free = TextEditingController();
   final _q = {for (final k in _quota) k.$1: TextEditingController()};
   bool _loading = true, _exec = false, _hrSees = true;
   String _loadError = '', _workErr = '', _quotaErr = '', _permErr = '';
@@ -33,6 +34,9 @@ class _State extends State<ManagerSettingsScreen> {
       _start.text = d['work']['shiftStart'];
       _end.text = d['work']['shiftEnd'];
       _pct.text = '${d['work']['advanceLimitPct']}';
+      _penalty.text = '${d['work']['latePenalty'] ?? 0}';
+      _grace.text = '${d['work']['lateGraceMinutes'] ?? 0}';
+      _free.text = '${d['work']['lateFreeCount'] ?? 0}';
       for (final k in _quota) { _q[k.$1]!.text = '${d['leaveQuota'][k.$1]}'; }
       if (mounted) setState(() { _exec = d['role'] == 'executive'; _hrSees = d['hrSeesSalary'] != false; _loading = false; });
     } on ApiException catch (e) {
@@ -92,10 +96,18 @@ class _State extends State<ManagerSettingsScreen> {
                       ]),
                       const SizedBox(height: 10),
                       TextField(controller: _pct, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'วงเงินเบิกล่วงหน้า (% ของเงินเดือน)')),
+                      const SizedBox(height: 10),
+                      TextField(controller: _penalty, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'ค่าปรับมาสาย (บาท/ครั้ง, 0 = ไม่ปรับ)')),
+                      const SizedBox(height: 10),
+                      Row(children: [
+                        Expanded(child: TextField(controller: _grace, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'ผ่อนผัน (นาที)'))),
+                        const SizedBox(width: 8),
+                        Expanded(child: TextField(controller: _free, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'ไม่ปรับ N ครั้งแรก/เดือน'))),
+                      ]),
                       errorLine(_workErr),
                       const SizedBox(height: 10),
                       FilledButton(
-                        onPressed: _busy != null ? null : () => _save('work', 'บันทึกการตั้งค่าเวลาทำงาน?', 'มีผลกับพนักงานทุกคนทันที', {'shiftStart': _start.text, 'shiftEnd': _end.text, 'advanceLimitPct': _pct.text.trim()}, (e) => _workErr = e),
+                        onPressed: _busy != null ? null : () => _save('work', 'บันทึกการตั้งค่าเวลาทำงาน?', 'มีผลกับพนักงานทุกคนทันที', {'shiftStart': _start.text, 'shiftEnd': _end.text, 'advanceLimitPct': _pct.text.trim(), 'latePenalty': _penalty.text.trim(), 'lateGraceMinutes': _grace.text.trim(), 'lateFreeCount': _free.text.trim()}, (e) => _workErr = e),
                         child: Text(_busy == 'work' ? 'กำลังบันทึก…' : 'บันทึก'),
                       ),
                     ]),

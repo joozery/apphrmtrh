@@ -114,6 +114,9 @@ class Api {
 
   static Future<Map<String, dynamic>> managerPayroll(String month) async => Map<String, dynamic>.from(await _send('GET', 'manager/payroll?month=$month'));
   static Future<void> managerPayrollAct(Map<String, dynamic> body) => _send('POST', 'manager/payroll', body);
+  /// One-minute link to a leave attachment (kind 'leave') or a task photo (kind 'task', n = index) for HR / executives.
+  static Future<Map<String, dynamic>> managerFileLink(String kind, String id, [int n = 0]) async =>
+      Map<String, dynamic>.from(await _send('GET', 'manager/files?kind=$kind&id=${Uri.encodeQueryComponent(id)}&n=$n'));
   static Future<Map<String, dynamic>> managerSettings() async => Map<String, dynamic>.from(await _send('GET', 'manager/settings'));
   static Future<void> managerSaveSettings(Map<String, dynamic> body) => _send('POST', 'manager/settings', body);
 

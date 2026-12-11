@@ -3,6 +3,7 @@ import '../core/api.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
 import '../core/widgets.dart';
+import 'attachment_viewer.dart';
 import 'manager_forms.dart';
 
 const _status = {
@@ -94,6 +95,8 @@ class _State extends State<ManagerTasksScreen> {
                     const SizedBox(height: 4),
                     Text('${t['who']} · กำหนด ${thaiShort(t['dueDate'])}${t['status'] != 'done' && (t['dueDate'] as String).compareTo(_today) < 0 ? ' · เลยกำหนด' : ''}', style: const TextStyle(fontSize: 12, color: mMuted)),
                     if ((t['description'] as String).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(t['description'], style: const TextStyle(fontSize: 13, color: mMuted))),
+                    if ((t['submitNote'] ?? '') != '') Padding(padding: const EdgeInsets.only(top: 4), child: Text('พนักงานแจ้ง: ${t['submitNote']}', style: const TextStyle(fontSize: 13, color: mMuted))),
+                    for (var i = 0; i < ((t['files'] as List?)?.length ?? 0); i++) attachmentButton(context, '${(t['files'] as List)[i]['name']}', kind: 'task', id: t['id'] as String, n: i),
                   ]),
                 ),
           ]),

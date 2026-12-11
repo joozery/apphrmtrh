@@ -4,6 +4,7 @@ import '../core/api.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
 import '../core/widgets.dart';
+import 'attachment_viewer.dart';
 
 const _leaveType = {'annual': 'ลาพักร้อน', 'sick': 'ลาป่วย', 'personal': 'ลากิจ', 'other': 'ลาอื่นๆ'};
 const _reqKind = {'advance': 'เบิกเงินล่วงหน้า', 'slip': 'สลิปเงินเดือนย้อนหลัง', 'certificate': 'หนังสือรับรอง', 'punch': 'ขอแก้ไขเวลาลงเวลา'};
@@ -101,7 +102,7 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
       meta = '${_leaveType[r['type']]} · ${r['days']} วัน';
       kv.add(Text(r['endDate'] != r['startDate'] ? '${thaiShort(r['startDate'])} – ${thaiShort(r['endDate'])}' : thaiShort(r['startDate']), style: const TextStyle(fontSize: 14)));
       if ((r['reason'] ?? '') != '') kv.add(_meta('เหตุผล: ${r['reason']}'));
-      if (r['attachment'] == true) kv.add(_meta('มีไฟล์แนบ (ดูที่ HR Dashboard)'));
+      if (r['attachment'] == true) kv.add(attachmentButton(context, 'ดูไฟล์แนบ: ${r['attachmentName'] ?? 'ใบรับรองแพทย์'}', kind: 'leave', id: r['id'] as String));
     } else if (_tab == 'requests') {
       final k = r['kind'] as String;
       title = 'อนุมัติ${_reqKind[k]}?';
@@ -117,6 +118,8 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
       hint = 'งานจะถูกปิดเป็นเสร็จแล้ว';
       kv.add(_meta('กำหนด ${thaiShort(r['dueDate'])}'));
       if ((r['submitNote'] ?? '') != '') kv.add(_meta('พนักงานแจ้ง: ${r['submitNote']}'));
+      final files = (r['files'] as List?) ?? const [];
+      for (var i = 0; i < files.length; i++) { kv.add(attachmentButton(context, '${files[i]['name']}', kind: 'task', id: r['id'] as String, n: i)); }
       if ((r['reviewNote'] ?? '') != '') kv.add(_meta('ผลตรวจ: ${r['reviewNote']}'));
     }
     if (_tab != 'tasks' && (r['decisionNote'] ?? '') != '') kv.add(_meta('หมายเหตุ: ${r['decisionNote']}'));
