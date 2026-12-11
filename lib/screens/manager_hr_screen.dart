@@ -231,8 +231,9 @@ class _DocsState extends State<ManagerEmployeeDocsScreen> {
 
 /// AI performance summary for one employee and month (uses the AI key the executive saved in the dashboard).
 class ManagerAiScreen extends StatefulWidget {
-  const ManagerAiScreen({super.key, required this.id});
-  final String id;
+  const ManagerAiScreen({super.key, this.id});
+  /// Employee id; null = AI summary of the whole payroll month.
+  final String? id;
   @override
   State<ManagerAiScreen> createState() => _AiState();
 }
@@ -246,7 +247,7 @@ class _AiState extends State<ManagerAiScreen> {
   Future<void> _load() async {
     setState(() => _d = null);
     try {
-      final d = await Api.managerAiReport(widget.id, _month);
+      final d = widget.id == null ? await Api.managerPayrollAi(_month) : await Api.managerAiReport(widget.id!, _month);
       if (mounted) setState(() => _d = d);
     } on ApiException catch (e) {
       if (mounted) { toast(context, e.message); setState(() => _d = {'configured': false}); }
@@ -272,7 +273,7 @@ class _AiState extends State<ManagerAiScreen> {
     if (ok != true) return;
     setState(() => _busy = true);
     try {
-      final d = await Api.managerAiGenerate(widget.id, _month);
+      final d = widget.id == null ? await Api.managerPayrollAiGenerate(_month) : await Api.managerAiGenerate(widget.id!, _month);
       if (mounted) setState(() => _d = d);
     } on ApiException catch (e) {
       if (mounted) toast(context, e.message);
@@ -286,7 +287,7 @@ class _AiState extends State<ManagerAiScreen> {
     final d = _d;
     final report = d?['report'] as Map?;
     return SubPage(
-      title: 'วิเคราะห์ผลงานด้วย AI',
+      title: widget.id == null ? 'AI สรุปเงินเดือน' : 'วิเคราะห์ผลงานด้วย AI',
       trailing: managerPill(),
       child: d == null
           ? const Center(child: CircularProgressIndicator())
@@ -398,5 +399,99 @@ Future<bool> anonymizeEmployeeFlow(BuildContext context, String id, String code)
   } on ApiException catch (e) {
     if (context.mounted) toast(context, e.message);
     return false;
+  }
+}
+
+/// AI provider keys, active provider and monthly call budget (executives only). Keys go to the server and only a mask comes back.
+class ManagerAiSettingsScreen extends StatefulWidget {
+  const ManagerAiSettingsScreen({super.key});
+  @override
+  State<ManagerAiSettingsScreen> createState() => _AiSettingsState();
+}
+
+class _AiSettingsState extends State<ManagerAiSettingsScreen> {
+  Map<String, dynamic>? _d;
+  String? _error;
+  bool _busy = false;
+  final _limit = TextEditingController();
+  @override
+  void initState() { super.initState(); _load(); }
+  Future<void> _load() async {
+    try {
+      final d = await Api.managerAiSettings();
+      if (mounted) setState(() { _d = d; _limit.text = '${d['limit']}'; _error = null; });
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
+
+  Future<void> _act(Map<String, dynamic> body, String done) async {
+    setState(() => _busy = true);
+    try {
+      final d = await Api.managerAiAction(body);
+      if (mounted) { setState(() { _d = d; _limit.text = '${d['limit']}'; }); toast(context, done); }
+    } on ApiException catch (e) {
+      if (mounted) toast(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _setKey(Map p) async {
+    final key = TextEditingController(), model = TextEditingController(text: (p['model'] as String).isEmpty ? p['defaultModel'] as String : p['model'] as String);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(p['label'] as String),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: key, obscureText: true, decoration: const InputDecoration(labelText: 'API key', border: OutlineInputBorder())),
+          const SizedBox(height: 10),
+          TextField(controller: model, decoration: const InputDecoration(labelText: 'โมเดล', border: OutlineInputBorder())),
+          const SizedBox(height: 8),
+          const Text('ระบบจะทดสอบเรียก 1 ครั้งก่อนบันทึก และเก็บแบบเข้ารหัส', style: _muted),
+        ]),
+        actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('ยกเลิก')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('ทดสอบและบันทึก'))],
+      ),
+    );
+    if (ok == true) await _act({'action': 'save', 'provider': p['id'], 'apiKey': key.text, 'model': model.text}, 'บันทึกและทดสอบสำเร็จ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = _d;
+    return SubPage(
+      title: 'ตั้งค่า AI',
+      trailing: managerPill(),
+      child: _error != null
+          ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!)))
+          : d == null
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 24), children: [
+                  Text('ใช้ไปแล้วเดือนนี้ ${d['used']} ครั้ง', style: _muted),
+                  const SizedBox(height: 8),
+                  for (final p in (d['providers'] as List).cast<Map>()) Container(
+                    margin: const EdgeInsets.only(bottom: 8), decoration: _card,
+                    child: ListTile(
+                      leading: Icon(d['active'] == p['id'] ? Icons.radio_button_checked : Icons.radio_button_off, color: p['configured'] == true ? null : Colors.grey),
+                      title: Text(p['label'] as String, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      subtitle: Text(p['configured'] == true ? '${p['mask']} · ${p['model']}' : 'ยังไม่ได้ตั้งค่า', style: _muted),
+                      onTap: p['configured'] == true && d['active'] != p['id'] && !_busy ? () => _act({'action': 'options', 'active': p['id'], 'limit': int.tryParse(_limit.text) ?? d['limit']}, 'เปลี่ยนผู้ให้บริการแล้ว') : null,
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        IconButton(icon: const Icon(Icons.key), onPressed: _busy ? null : () => _setKey(p)),
+                        if (p['configured'] == true) IconButton(icon: const Icon(Icons.delete_outline), onPressed: _busy ? null : () => _act({'action': 'remove', 'provider': p['id']}, 'ลบ API key แล้ว')),
+                      ]),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(controller: _limit, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'โควตาการเรียก AI ต่อเดือน (0 = ไม่จำกัด)', border: OutlineInputBorder())),
+                  const SizedBox(height: 10),
+                  FilledButton(
+                    onPressed: _busy || d['active'] == null ? null : () => _act({'action': 'options', 'active': d['active'], 'limit': int.tryParse(_limit.text) ?? -1}, 'บันทึกโควตาแล้ว'),
+                    child: const Text('บันทึกโควตา'),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text('Push (Firebase/Apple) และเครื่องสแกนนิ้ว ตั้งค่าที่ HR Dashboard เพราะเป็นไฟล์ลับขนาดใหญ่', style: _muted),
+                ]),
+    );
   }
 }

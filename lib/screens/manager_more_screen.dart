@@ -55,6 +55,7 @@ class _MoreState extends State<ManagerMoreScreen> {
           (LucideIcons.megaphone, 'ข่าวสาร', const ManagerAnnouncementsScreen()),
           (LucideIcons.calendarHeart, 'วันหยุดบริษัท', const ManagerHolidaysScreen()),
           (LucideIcons.settings, 'ตั้งค่า (เวลาทำงาน / สิทธิ์วันลา)', const ManagerSettingsScreen()),
+          if (Api.managerLabel.startsWith('ผู้บริหาร')) (LucideIcons.sparkles, 'ตั้งค่า AI', const ManagerAiSettingsScreen()),
           (LucideIcons.keyRound, 'เปลี่ยนรหัสผ่านของฉัน', const ManagerChangePasswordScreen()),
           if (Api.managerLabel.startsWith('ผู้บริหาร')) (LucideIcons.scrollText, 'ประวัติการใช้งาน', const ManagerAuditScreen()),
         ]),
@@ -68,6 +69,6 @@ class _MoreState extends State<ManagerMoreScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        const Text('การเชื่อมต่อ AI/Push/เครื่องสแกน ตั้งค่าที่ HR Dashboard', style: TextStyle(fontSize: 12, color: Color(0xFF6B6B66))),
+        const Text('Push และเครื่องสแกน ตั้งค่าที่ HR Dashboard', style: TextStyle(fontSize: 12, color: Color(0xFF6B6B66))),
       ]);
 }

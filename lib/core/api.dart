@@ -136,6 +136,22 @@ class Api {
     if (res.statusCode >= 400) throw ApiException((data is Map ? data['error'] : null)?.toString() ?? 'เกิดข้อผิดพลาด', res.statusCode);
     return Map<String, dynamic>.from(data as Map);
   }
+  static Future<Map<String, dynamic>> managerPayrollAi(String month) async => Map<String, dynamic>.from(await _send('GET', 'manager/payroll/ai?month=$month'));
+  static Future<Map<String, dynamic>> managerPayrollAiGenerate(String month) => _postLong('manager/payroll/ai', {'month': month});
+  static Future<Map<String, dynamic>> managerAiSettings() async => Map<String, dynamic>.from(await _send('GET', 'manager/ai'));
+  static Future<Map<String, dynamic>> managerAiAction(Map<String, dynamic> body) => _postLong('manager/ai', body);
+  /// POST that may wait on a third-party AI call (up to 90 s).
+  static Future<Map<String, dynamic>> _postLong(String path, Map<String, dynamic> body) async {
+    http.Response res;
+    try {
+      res = await http.post(Uri.parse('$apiBase/api/v1/$path'), headers: {'content-type': 'application/json', 'authorization': 'Bearer $_token'}, body: jsonEncode(body)).timeout(const Duration(seconds: 90));
+    } catch (_) {
+      throw ApiException('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ หรือ AI ใช้เวลานานเกินไป', 0);
+    }
+    final data = jsonDecode(utf8.decode(res.bodyBytes));
+    if (res.statusCode >= 400) throw ApiException((data is Map ? data['error'] : null)?.toString() ?? 'เกิดข้อผิดพลาด', res.statusCode);
+    return Map<String, dynamic>.from(data as Map);
+  }
   static Future<void> managerAnonymize(String id, String code) => _send('POST', 'manager/employees/$id/anonymize', {'code': code});
   /// Changes the signed-in manager's own password; the old token stops working, so the caller signs out afterwards.
   static Future<void> managerChangeOwnPassword(String current, String next) => _send('POST', 'manager/me/password', {'current': current, 'next': next});

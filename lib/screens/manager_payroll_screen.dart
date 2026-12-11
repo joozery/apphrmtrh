@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'manager_hr_screen.dart';
 import '../core/api.dart';
 import '../core/ui.dart';
 import '../core/theme.dart';
@@ -92,7 +93,7 @@ class _State extends State<ManagerPayrollScreen> {
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
                     Text(d['closed'] != null ? 'ปิดงวดแล้ว ${(d['closed']['at'] as String).substring(0, 10)} โดย ${d['closed']['by']}' : 'ยังไม่ปิดงวด · ตัวเลขคำนวณสดจากข้อมูลปัจจุบัน', style: const TextStyle(fontSize: 13, color: mMuted)),
-                    const SizedBox(height: 12),
+                    Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ManagerAiScreen())), icon: const Icon(Icons.auto_awesome, size: 16), label: const Text('AI สรุปเงินเดือน'))),
                     Container(
                       decoration: mCard(),
                       child: Row(children: [
