@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'manager_hr_screen.dart';
 import '../core/api.dart';
 import '../core/ui.dart';
 import 'manager_branches_screen.dart';
@@ -130,7 +131,9 @@ class _State extends State<ManagerSettingsScreen> {
                           child: Text(_busy == 'permissions' ? 'กำลังบันทึก…' : 'บันทึก'),
                         ),
                       ]),
-                    const Text('การเชื่อมต่อ AI/Push/เครื่องสแกน ตั้งค่าที่ HR Dashboard', style: TextStyle(fontSize: 12, color: mMuted)),
+                    _link(Icons.lock_outline, 'เปลี่ยนรหัสผ่านของฉัน', const ManagerChangePasswordScreen()),
+                    if (_exec) _link(Icons.auto_awesome, 'ตั้งค่า AI (API key / โควตา)', const ManagerAiSettingsScreen()),
+                    if (_exec) _link(Icons.notifications_active_outlined, 'Push และเครื่องสแกน', const ManagerPushScannerScreen()),
                   ]),
       );
 }

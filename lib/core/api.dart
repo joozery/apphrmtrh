@@ -152,6 +152,8 @@ class Api {
     if (res.statusCode >= 400) throw ApiException((data is Map ? data['error'] : null)?.toString() ?? 'เกิดข้อผิดพลาด', res.statusCode);
     return Map<String, dynamic>.from(data as Map);
   }
+  static Future<Map<String, dynamic>> managerIntegrations() async => Map<String, dynamic>.from(await _send('GET', 'manager/integrations'));
+  static Future<Map<String, dynamic>> managerIntegrationAction(Map<String, dynamic> body) => _postLong('manager/integrations', body);
   static Future<void> managerAnonymize(String id, String code) => _send('POST', 'manager/employees/$id/anonymize', {'code': code});
   /// Changes the signed-in manager's own password; the old token stops working, so the caller signs out afterwards.
   static Future<void> managerChangeOwnPassword(String current, String next) => _send('POST', 'manager/me/password', {'current': current, 'next': next});

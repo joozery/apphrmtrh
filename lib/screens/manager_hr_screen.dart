@@ -495,3 +495,121 @@ class _AiSettingsState extends State<ManagerAiSettingsScreen> {
     );
   }
 }
+
+/// Push notifications (Firebase / Apple) and fingerprint scanners (executives only). Secrets are write-only.
+class ManagerPushScannerScreen extends StatefulWidget {
+  const ManagerPushScannerScreen({super.key});
+  @override
+  State<ManagerPushScannerScreen> createState() => _PushState();
+}
+
+class _PushState extends State<ManagerPushScannerScreen> {
+  Map<String, dynamic>? _d;
+  String? _error;
+  bool _busy = false;
+  @override
+  void initState() { super.initState(); _load(); }
+  Future<void> _load() async {
+    try {
+      final d = await Api.managerIntegrations();
+      if (mounted) setState(() { _d = d; _error = null; });
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
+
+  Future<Map<String, dynamic>?> _act(Map<String, dynamic> body, String done) async {
+    setState(() => _busy = true);
+    try {
+      final d = await Api.managerIntegrationAction(body);
+      if (mounted) { setState(() => _d = d); toast(context, done); }
+      return d;
+    } on ApiException catch (e) {
+      if (mounted) toast(context, e.message);
+      return null;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<List<String>?> _form(String title, List<(String, int)> fields, {bool sandbox = false}) async {
+    final cs = [for (final _ in fields) TextEditingController()];
+    var sb = true;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(builder: (c, set) => AlertDialog(
+        title: Text(title),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final (i, f) in fields.indexed) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: cs[i], maxLines: f.$2, minLines: 1, decoration: InputDecoration(labelText: f.$1, border: const OutlineInputBorder()))),
+          if (sandbox) SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Sandbox (ทดสอบ)'), value: sb, onChanged: (v) => set(() => sb = v)),
+        ])),
+        actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('ยกเลิก')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('บันทึก'))],
+      )),
+    );
+    if (ok != true) return null;
+    return [for (final c in cs) c.text, if (sandbox) '$sb'];
+  }
+
+  Widget _section(String title, String status, List<Widget> actions) => Container(
+        margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.all(14), decoration: _card, width: double.infinity,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text(status, style: _muted),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, children: actions),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final d = _d;
+    final fcm = d?['fcm'] as Map?, apns = d?['apns'] as Map?;
+    return SubPage(
+      title: 'Push และเครื่องสแกน',
+      trailing: managerPill(),
+      child: _error != null
+          ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!)))
+          : d == null
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 24), children: [
+                  _section('Firebase (Push ฝั่ง Android)', fcm == null ? 'ยังไม่ได้ตั้งค่า' : 'โปรเจกต์ ${fcm['projectId']}\n${fcm['clientEmail']}', [
+                    FilledButton(onPressed: _busy ? null : () async {
+                      final v = await _form('วางเนื้อหาไฟล์ service account (JSON)', [('JSON', 8)]);
+                      if (v != null) _act({'action': 'saveFcm', 'json': v[0]}, 'บันทึก Firebase แล้ว');
+                    }, child: Text(fcm == null ? 'ตั้งค่า' : 'เปลี่ยน')),
+                    if (fcm != null) OutlinedButton(onPressed: _busy ? null : () => _act({'action': 'removeFcm'}, 'ลบแล้ว'), child: const Text('ลบ')),
+                  ]),
+                  _section('Apple Push (APNs)', apns == null ? 'ยังไม่ได้ตั้งค่า' : '${apns['bundleId']} · Key ${apns['keyId']} · Team ${apns['teamId']}${apns['sandbox'] == true ? ' · sandbox' : ''}', [
+                    FilledButton(onPressed: _busy ? null : () async {
+                      final v = await _form('Apple Push', [('เนื้อหาไฟล์ .p8', 6), ('Key ID (10 หลัก)', 1), ('Team ID (10 หลัก)', 1), ('Bundle ID', 1)], sandbox: true);
+                      if (v != null) _act({'action': 'saveApns', 'p8': v[0], 'keyId': v[1], 'teamId': v[2], 'bundleId': v[3], 'sandbox': v[4] == 'true'}, 'บันทึก Apple Push แล้ว');
+                    }, child: Text(apns == null ? 'ตั้งค่า' : 'เปลี่ยน')),
+                    if (apns != null) OutlinedButton(onPressed: _busy ? null : () => _act({'action': 'removeApns'}, 'ลบแล้ว'), child: const Text('ลบ')),
+                  ]),
+                  _section('เครื่องสแกนนิ้ว/ใบหน้า', 'Endpoint: ${d['origin']}/api/scanner', [
+                    FilledButton(onPressed: _busy ? null : () async {
+                      final v = await _form('เพิ่มเครื่องสแกน', [('ชื่อเครื่อง เช่น สาขาลาดพร้าว', 1)]);
+                      if (v == null) return;
+                      final r = await _act({'action': 'addScanner', 'name': v[0]}, 'สร้างเครื่องแล้ว');
+                      if (r != null && r['secret'] != null && context.mounted) {
+                        await showDialog<void>(context: context, builder: (c) => AlertDialog(
+                          title: const Text('รหัสเครื่อง (แสดงครั้งเดียว)'),
+                          content: SelectableText(r['secret'] as String),
+                          actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('คัดลอกไว้แล้ว'))],
+                        ));
+                      }
+                    }, child: const Text('เพิ่มเครื่อง')),
+                  ]),
+                  for (final s in (d['scanners'] as List).cast<Map>()) Container(
+                    margin: const EdgeInsets.only(bottom: 8), decoration: _card,
+                    child: ListTile(
+                      title: Text(s['name'] as String, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      subtitle: Text(s['lastSeen'] == null ? 'ยังไม่เคยส่งข้อมูล' : 'ล่าสุด ${s['lastSeen']}', style: _muted),
+                      trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: _busy ? null : () => _act({'action': 'removeScanner', 'id': s['id']}, 'ลบเครื่องแล้ว')),
+                    ),
+                  ),
+                ]),
+    );
+  }
+}
