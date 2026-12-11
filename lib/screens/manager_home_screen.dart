@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../core/api.dart';
 import '../core/theme.dart';
+import '../core/ui.dart';
 import '../core/widgets.dart';
 import 'manager_behalf_screen.dart';
 import 'manager_employee_form.dart';
@@ -19,13 +20,14 @@ class ManagerHomeScreen extends StatefulWidget {
 class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
   Map<String, dynamic>? _d;
   String? _error;
+  int _range = 7;
 
   @override
   void initState() { super.initState(); _load(); }
 
   Future<void> _load() async {
     try {
-      final d = await Api.managerOverview();
+      final d = await Api.managerOverview(_range);
       if (mounted) setState(() { _d = d; _error = null; });
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -138,14 +140,16 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
     return Container(
       padding: const EdgeInsets.all(14), decoration: _card,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _head('อัตราการสแกน 7 วัน', trailing: 'เฉลี่ย $avg%'),
-        const SizedBox(height: 10),
+        _head('อัตราการสแกน $_range วัน', trailing: 'เฉลี่ย $avg%'),
+        const SizedBox(height: 8),
+        Row(children: [for (final r in const [7, 14, 30]) Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(label: Text('$r วัน'), selected: _range == r, visualDensity: VisualDensity.compact, onSelected: (_) { setState(() => _range = r); _load(); }))]),
+        const SizedBox(height: 6),
         SizedBox(height: 110, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           for (final w in week)
             Expanded(child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
+              padding: EdgeInsets.symmetric(horizontal: _range > 14 ? 1 : 4),
               child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                Text(w['off'] == true ? '–' : '${w['pct']}%', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                if (_range <= 14) Text(w['off'] == true ? '–' : '${w['pct']}%', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
                 Container(
                   height: math.max(4, w['off'] == true ? 4 : (w['pct'] as int) * 0.6).toDouble(),
@@ -155,7 +159,7 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                Text(DateFormat.E('th').format(DateTime.parse(w['date'] as String)), style: const TextStyle(fontSize: 11, color: Color(0xFF6B6B66))),
+                if (_range <= 7) Text(DateFormat.E('th').format(DateTime.parse(w['date'] as String)), style: const TextStyle(fontSize: 11, color: Color(0xFF6B6B66))) else if (_range == 14) Text((w['date'] as String).substring(8), style: const TextStyle(fontSize: 10, color: Color(0xFF6B6B66))),
               ]),
             )),
         ])),
@@ -188,6 +192,48 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
         child: Text(t, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg)),
+      );
+
+  Widget _headcount(Map d) {
+    final h = d['headcount'] as Map, branches = (h['branches'] as List).cast<Map>();
+    return Container(
+      padding: const EdgeInsets.all(14), decoration: _card, width: double.infinity,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _head('พนักงานทั้งหมด', trailing: '${h['total']} คน'),
+        if (d['payrollBase'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('ฐานเงินเดือนรวม ${baht(d['payrollBase'] as num)} ต่อเดือน', style: _muted)),
+        const SizedBox(height: 8),
+        for (final b in branches) Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Row(children: [Expanded(child: Text(b['name'] as String)), Text('${b['count']} คน', style: const TextStyle(fontWeight: FontWeight.w700))])),
+      ]),
+    );
+  }
+
+  Widget _alerts(List alerts) => Container(
+        padding: const EdgeInsets.all(14), decoration: _card, width: double.infinity,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _head('แจ้งเตือนตามกฎ', trailing: '${alerts.length} รายการ'),
+          for (final a in alerts.cast<Map>()) Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(a['tone'] == 'danger' ? Icons.error_outline : Icons.warning_amber_rounded, size: 18, color: a['tone'] == 'danger' ? const Color(0xFFCD2B31) : const Color(0xFF9A6700)),
+              const SizedBox(width: 8),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(a['title'] as String, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)), Text(a['detail'] as String, style: _muted)])),
+            ]),
+          ),
+        ]),
+      );
+
+  Widget _leaveAlerts(List alerts) => Container(
+        padding: const EdgeInsets.all(14), decoration: _card, width: double.infinity,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _head('สิทธิ์วันลาใกล้หมด', trailing: '${alerts.length} รายการ'),
+          for (final a in alerts.cast<Map>()) Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Row(children: [
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(a['name'] as String, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)), Text('${a['type']} · ใช้ ${a['used']}/${a['quota']} วัน', style: _muted)])),
+              _badge(a['out'] == true ? 'หมดแล้ว' : 'เหลือ ${a['remaining']} วัน', const Color(0xFFFDE8E8), const Color(0xFFCD2B31)),
+            ]),
+          ),
+        ]),
       );
 
   Widget _news(List news) => Container(
@@ -234,6 +280,9 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
           const SizedBox(height: 14),
           _bars(d['week'] as List, d['today'] as String),
           if ((d['followUp'] as List).isNotEmpty) ...[const SizedBox(height: 14), _follow(d['followUp'] as List)],
+          if (d['headcount'] != null) ...[const SizedBox(height: 14), _headcount(d)],
+          if ((d['alerts'] as List?)?.isNotEmpty ?? false) ...[const SizedBox(height: 14), _alerts(d['alerts'] as List)],
+          if ((d['leaveAlerts'] as List?)?.isNotEmpty ?? false) ...[const SizedBox(height: 14), _leaveAlerts(d['leaveAlerts'] as List)],
           if ((d['news'] as List).isNotEmpty) ...[const SizedBox(height: 14), _news(d['news'] as List)],
         ],
       ]),

@@ -86,7 +86,7 @@ class Api {
     await _storage.write(key: 'mlabel', value: managerLabel);
   }
 
-  static Future<Map<String, dynamic>> managerOverview() async => Map<String, dynamic>.from(await _send('GET', 'manager/overview'));
+  static Future<Map<String, dynamic>> managerOverview([int range = 7]) async => Map<String, dynamic>.from(await _send('GET', 'manager/overview?range=$range'));
   static Future<Map<String, dynamic>> managerAttendance(String date) async => Map<String, dynamic>.from(await _send('GET', 'manager/attendance?date=$date'));
   static Future<Map<String, dynamic>> managerEmployees(String q, String branch) async =>
       Map<String, dynamic>.from(await _send('GET', 'manager/employees?q=${Uri.encodeQueryComponent(q)}&branch=${Uri.encodeQueryComponent(branch)}'));

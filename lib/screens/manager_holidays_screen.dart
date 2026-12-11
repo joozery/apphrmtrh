@@ -17,6 +17,7 @@ class ManagerHolidaysScreen extends StatefulWidget {
 class _State extends State<ManagerHolidaysScreen> {
   final _name = TextEditingController();
   DateTime? _date;
+  String? _editing; // date of the holiday being edited
   List _rows = [];
   String _today = '';
   bool _loading = true, _busy = false;
@@ -44,12 +45,16 @@ class _State extends State<ManagerHolidaysScreen> {
   }
 
   Future<void> _add() async {
-    if (!await confirmDialog(context, 'เพิ่มวันหยุดบริษัท?', 'ไม่นับเป็นวันขาดงานของพนักงานทุกคน', 'เพิ่มวันหยุด')) return;
+    final editing = _editing;
+    if (!await confirmDialog(context, editing == null ? 'เพิ่มวันหยุดบริษัท?' : 'บันทึกการแก้ไขวันหยุด?', 'ไม่นับเป็นวันขาดงานของพนักงานทุกคน', editing == null ? 'เพิ่มวันหยุด' : 'บันทึก')) return;
     setState(() { _busy = true; _error = ''; });
     try {
-      await Api.managerSaveHoliday(DateFormat('yyyy-MM-dd').format(_date!), _name.text.trim());
+      final newDate = DateFormat('yyyy-MM-dd').format(_date!);
+      await Api.managerSaveHoliday(newDate, _name.text.trim());
+      if (editing != null && editing != newDate) await Api.managerDeleteHoliday(editing); // moved to another day
       _name.clear();
       _date = null;
+      _editing = null;
       await _load();
     } on ApiException catch (e) {
       _error = e.message;
@@ -78,14 +83,15 @@ class _State extends State<ManagerHolidaysScreen> {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: _line)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const Text('เพิ่มวันหยุด', style: TextStyle(fontWeight: FontWeight.w700)),
+              Text(_editing == null ? 'เพิ่มวันหยุด' : 'แก้ไขวันหยุด', style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 10),
               OutlinedButton(onPressed: _pick, child: Text(_date == null ? 'เลือกวันที่' : thaiShort(DateFormat('yyyy-MM-dd').format(_date!)))),
               const SizedBox(height: 10),
               TextField(controller: _name, maxLength: 80, onChanged: (_) => setState(() {}), decoration: const InputDecoration(hintText: 'ชื่อวันหยุด', counterText: '')),
               if (_error.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error, style: const TextStyle(color: Color(0xFFCD2B31), fontSize: 13))),
               const SizedBox(height: 12),
-              FilledButton(onPressed: _busy || _date == null || _name.text.trim().isEmpty ? null : _add, child: Text(_busy ? 'กำลังบันทึก…' : 'เพิ่มวันหยุด')),
+              FilledButton(onPressed: _busy || _date == null || _name.text.trim().isEmpty ? null : _add, child: Text(_busy ? 'กำลังบันทึก…' : _editing == null ? 'เพิ่มวันหยุด' : 'บันทึกการแก้ไข')),
+              if (_editing != null) TextButton(onPressed: () => setState(() { _editing = null; _date = null; _name.clear(); }), child: const Text('ยกเลิกการแก้ไข')),
             ]),
           ),
           const SizedBox(height: 12),
@@ -104,6 +110,7 @@ class _State extends State<ManagerHolidaysScreen> {
                       Text(h['name'], style: const TextStyle(fontWeight: FontWeight.w700)),
                       Text(thaiShort(h['date']), style: const TextStyle(fontSize: 12, color: _muted)),
                     ])),
+                    GestureDetector(onTap: () => setState(() { _editing = h['date'] as String; _date = DateTime.parse(h['date'] as String); _name.text = h['name'] as String; }), child: const Padding(padding: EdgeInsets.only(right: 16), child: Text('แก้ไข', style: TextStyle(fontWeight: FontWeight.w600)))),
                     GestureDetector(onTap: () => _remove(h), child: const Text('ลบ', style: TextStyle(color: Color(0xFFCD2B31), fontWeight: FontWeight.w600))),
                   ]),
                 ),

@@ -19,7 +19,7 @@ class ApprovalsScreen extends StatefulWidget {
 }
 
 class _ApprovalsScreenState extends State<ApprovalsScreen> {
-  String _tab = 'leave';
+  String _tab = 'leave', _q = '', _type = '';
   bool _done = false;
   Map<String, dynamic>? _data;
   String? _error;
@@ -41,7 +41,7 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
   }
 
   void _pick(String tab, bool done) {
-    setState(() { _tab = tab; _done = done; _data = null; });
+    setState(() { if (tab != _tab) _type = ''; _tab = tab; _done = done; _data = null; });
     _load();
   }
 
@@ -178,7 +178,14 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
   @override
   Widget build(BuildContext context) {
     final counts = (_data?['counts'] as Map?) ?? const {};
-    final rows = (_data?['rows'] as List?)?.cast<Map>() ?? const [];
+    final allRows = (_data?['rows'] as List?)?.cast<Map>() ?? const [];
+    final q = _q.trim().toLowerCase();
+    final rows = allRows.where((r) => (_type.isEmpty || (_tab == 'leave' ? r['type'] : r['kind']) == _type) && (q.isEmpty || '${r['who']} ${r['title'] ?? ''}'.toLowerCase().contains(q))).toList();
+    final types = _tab == 'leave'
+        ? const [('', 'ทุกประเภท'), ('sick', 'ลาป่วย'), ('personal', 'ลากิจ'), ('other', 'ลาอื่นๆ')]
+        : _tab == 'requests'
+            ? const [('', 'ทุกประเภท'), ('advance', 'เบิกเงินล่วงหน้า'), ('slip', 'สลิปย้อนหลัง'), ('certificate', 'หนังสือรับรอง'), ('punch', 'แก้เวลาลงเวลา')]
+            : const <(String, String)>[];
     final empty = _done ? 'ยังไม่มีรายการที่ตัดสินแล้ว' : 'ไม่มีรายการรออนุมัติ 🎉';
     return RefreshIndicator(
       onRefresh: _load,
@@ -192,6 +199,12 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
         ])),
         const SizedBox(height: 10),
         Row(children: [_chip('รออนุมัติ', !_done, () => _pick(_tab, false)), _chip('ตัดสินแล้ว', _done, () => _pick(_tab, true))]),
+        const SizedBox(height: 10),
+        TextField(onChanged: (v) => setState(() => _q = v), decoration: const InputDecoration(prefixIcon: Icon(Icons.search, size: 20), hintText: 'ค้นหาชื่อพนักงาน', isDense: true)),
+        if (types.isNotEmpty) Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: DropdownButtonFormField<String>(key: ValueKey(_tab), initialValue: _type, isDense: true, items: [for (final t in types) DropdownMenuItem(value: t.$1, child: Text(t.$2))], onChanged: (v) => setState(() => _type = v ?? '')),
+        ),
         const SizedBox(height: 14),
         if (_error != null) Padding(padding: const EdgeInsets.all(28), child: Center(child: Text(_error!, style: const TextStyle(color: Color(0xFFA32B39)))))
         else if (_data == null) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
