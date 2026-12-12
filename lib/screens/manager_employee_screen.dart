@@ -126,7 +126,6 @@ class _ManagerEmployeeScreenState extends State<ManagerEmployeeScreen> {
           if ((d['idCard'] as String? ?? '').isNotEmpty) ('เลขบัตรประชาชน', d['idCard'] as String),
           if ((d['bankAccount'] as String? ?? '').isNotEmpty) ('บัญชีธนาคาร', '${d['bankName']} ${d['bankAccount']}'),
           if (d.containsKey('salary')) ('เงินเดือน', baht(d['salary'] as num)),
-          if (d.containsKey('salary')) ('ค่าตำแหน่ง', baht(d['positionAllowance'] as num)),
           if (d.containsKey('salary')) ('เบี้ยขยัน', baht((d['diligenceAllowance'] ?? 0) as num)),
         ])),
         if (d['emergency'] != null) _box('ผู้ติดต่อฉุกเฉิน', _kv([

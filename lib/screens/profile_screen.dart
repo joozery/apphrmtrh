@@ -104,7 +104,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       const SizedBox(height: 14),
       _card('ข้อมูลส่วนตัว', LucideIcons.contactRound, [('ชื่อเล่น', nick), ('เบอร์โทร', '${p['phone']}'), ('เลขบัตรประชาชน', '${p['idCard']}')]),
       const SizedBox(height: 14),
-      _card('เงินเดือนและบัญชี', LucideIcons.wallet, [('เงินเดือน', '${baht(p['salary'] as num).substring(1)} บาท'), ('ค่าตำแหน่ง', '${baht(p['positionAllowance'] as num).substring(1)} บาท'), ('เบี้ยขยัน', '${baht((p['diligenceAllowance'] ?? 0) as num).substring(1)} บาท'), ('บัญชีรับเงินเดือน', '${p['bank']}')]),
+      _card('เงินเดือนและบัญชี', LucideIcons.wallet, [('เงินเดือน', '${baht(p['salary'] as num).substring(1)} บาท'), ('เบี้ยขยัน', '${baht((p['diligenceAllowance'] ?? 0) as num).substring(1)} บาท'), ('บัญชีรับเงินเดือน', '${p['bank']}')]),
       const SizedBox(height: 14),
       const Padding(padding: EdgeInsets.symmetric(horizontal: 3), child: Row(children: [Icon(LucideIcons.circleQuestionMark, size: 17, color: mutedText), SizedBox(width: 6), Expanded(child: Text('หากข้อมูลไม่ถูกต้อง ติดต่อฝ่ายบุคคลเพื่อแก้ไข', style: TextStyle(fontSize: 13, color: mutedText)))])),
       const SizedBox(height: 14),
