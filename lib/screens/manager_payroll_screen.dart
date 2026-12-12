@@ -155,6 +155,26 @@ class _RowState extends State<_Row> {
     if (r == '') widget.onSaved();
   }
 
+  num _amt(Map r, String key, String prefix) {
+    for (final x in (r[key] as List).cast<Map>()) { if ((x['label'] as String).startsWith(prefix)) return x['amount'] as num; }
+    return 0;
+  }
+
+  /// Same order as the dashboard table: commission, salary, diligence, then deductions in red.
+  Widget _summary(Map r) {
+    final commission = _amt(r, 'earnings', 'ค่าคอม');
+    Widget item(String label, num v, {bool red = false}) => Text('$label ${baht(v)}', style: TextStyle(fontSize: 12, color: red ? const Color(0xFFB42318) : mMuted));
+    return Wrap(spacing: 10, runSpacing: 2, children: [
+      item('ค่าคอม', commission),
+      item('เงินเดือน', _amt(r, 'earnings', 'เงินเดือน')),
+      item('เบี้ยขยัน', _amt(r, 'earnings', 'เบี้ยขยัน')),
+      item('ประกันสังคม', _amt(r, 'deductions', 'ประกันสังคม'), red: true),
+      item('เบิกล่วงหน้า', _amt(r, 'deductions', 'หักเบิก'), red: true),
+      item('หักขาด', _amt(r, 'deductions', 'หักขาด'), red: true),
+      item('หักมาสาย', _amt(r, 'deductions', 'หักมาสาย'), red: true),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = widget.r;
@@ -171,6 +191,8 @@ class _RowState extends State<_Row> {
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(r['name'], style: const TextStyle(fontWeight: FontWeight.w700)),
                 Text('${r['code']} · ${r['branch']}${(r['absentDays'] as int) > 0 ? ' · ขาด ${r['absentDays']} วัน' : ''}', style: const TextStyle(fontSize: 12, color: mMuted)),
+                const SizedBox(height: 6),
+                _summary(r),
               ])),
               Text(baht(r['net']), style: const TextStyle(fontWeight: FontWeight.w800)),
               Icon(_open ? Icons.expand_less : Icons.expand_more, color: mMuted),
