@@ -31,6 +31,7 @@ class _TasksScreenState extends State<TasksScreen> {
     try {
       final d = await Api.tasks();
       if (mounted) setState(() { _d = d; _error = null; });
+      refreshUnread();
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     }
