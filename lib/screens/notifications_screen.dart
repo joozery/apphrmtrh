@@ -5,6 +5,7 @@ import '../core/api.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
 import '../core/widgets.dart';
+import 'tasks_screen.dart';
 
 const _tabFor = {'/home': 0, '/requests': 1, '/attendance': 2, '/documents': 3};
 
@@ -66,8 +67,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               borderRadius: BorderRadius.circular(14),
               onTap: () {
                 final tab = _tabFor[n['href']];
-                Navigator.pop(context);
+                final nav = Navigator.of(context);
+                nav.pop();
                 if (tab != null) goToTab.value = tab;
+                if (n['href'] == '/tasks') nav.push(MaterialPageRoute(builder: (_) => const TasksScreen()));
               },
               child: Container(
                 margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(14),
