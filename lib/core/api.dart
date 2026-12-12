@@ -270,7 +270,7 @@ class Api {
   static Future<Map<String, dynamic>> calendar(String month) async => Map<String, dynamic>.from(await _send('GET', 'calendar?m=$month'));
   static Future<String> webLink(String path) async => (await _send('POST', 'web-link', {'path': path}))['url'] as String;
   static Future<Map<String, dynamic>> notifications() async => Map<String, dynamic>.from(await _send('GET', 'notifications'));
-  static Future<void> readNotices() => _send('POST', 'notifications', {});
+  static Future<void> readNotices([String? id]) => _send('POST', 'notifications', id == null ? {} : {'id': id});
   /// The server only accepts JPG/PNG/WebP/PDF and checks the declared type, so state it explicitly (by extension) instead of relying on guessing.
   static MediaType _attachmentType(String path) {
     final ext = path.split('.').last.toLowerCase();

@@ -48,6 +48,22 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return ts.length > 10 ? '$date · ${DateFormat('HH:mm').format(d)} น.' : date;
   }
 
+  void _showNews(Map n) {
+    showModalBottomSheet<void>(
+      context: context, isScrollControlled: true, showDragHandle: true,
+      builder: (_) => SafeArea(child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.75),
+        child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text((n['title'] as String).replaceFirst('ข่าวสาร: ', ''), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text(_when(n['timestamp'] as String), style: const TextStyle(fontSize: 12, color: mutedText)),
+          const SizedBox(height: 14),
+          Text('${n['body'] ?? ''}', style: const TextStyle(fontSize: 15, height: 1.5)),
+        ])),
+      )),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     Widget body;
@@ -66,6 +82,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             InkWell(
               borderRadius: BorderRadius.circular(14),
               onTap: () {
+                if (n['read'] != true) {
+                  setState(() => n['read'] = true);
+                  if (unreadNotices.value > 0) unreadNotices.value--;
+                  Api.readNotices(n['id'] as String).catchError((_) {});
+                }
+                if ((n['id'] as String).startsWith('an-')) { _showNews(n); return; }
                 final tab = _tabFor[n['href']];
                 final nav = Navigator.of(context);
                 nav.pop();
