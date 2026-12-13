@@ -49,19 +49,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   void _showNews(Map n) {
-    showModalBottomSheet<void>(
-      context: context, isScrollControlled: true, showDragHandle: true,
-      builder: (_) => SafeArea(child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.75),
-        child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text((n['title'] as String).replaceFirst('ข่าวสาร: ', ''), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 4),
-          Text(_when(n['timestamp'] as String), style: const TextStyle(fontSize: 12, color: mutedText)),
-          const SizedBox(height: 14),
-          Text('${n['body'] ?? ''}', style: const TextStyle(fontSize: 15, height: 1.5)),
-        ])),
-      )),
-    );
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => _NewsScreen(title: (n['title'] as String).replaceFirst('ข่าวสาร: ', ''), when: _when(n['timestamp'] as String), body: '${n['body'] ?? ''}')));
   }
 
   @override
@@ -119,4 +107,28 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
     return SubPage(title: 'การแจ้งเตือน', onBell: () {}, child: body);
   }
+}
+
+/// Full page for one news item opened from the bell.
+class _NewsScreen extends StatelessWidget {
+  const _NewsScreen({required this.title, required this.when, required this.body});
+  final String title, when, body;
+  @override
+  Widget build(BuildContext context) => SubPage(
+        title: 'ข่าวสาร',
+        onBell: () {},
+        child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), children: [
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: lineColor)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, height: 1.4)),
+              const SizedBox(height: 4),
+              Text(when, style: const TextStyle(fontSize: 12, color: mutedText)),
+              const Divider(height: 28),
+              SelectableText(body, style: const TextStyle(fontSize: 15, height: 1.7)),
+            ]),
+          ),
+        ]),
+      );
 }
