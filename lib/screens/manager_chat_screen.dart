@@ -104,8 +104,16 @@ class _ChatState extends State<ManagerAiChatScreen> {
   @override
   Widget build(BuildContext context) => SubPage(
         title: 'ถามข้อมูลด้วย AI',
-        trailing: Row(mainAxisSize: MainAxisSize.min, children: [IconButton(tooltip: 'ประวัติ', icon: const Icon(LucideIcons.history, size: 20), onPressed: _busy ? null : _openHistory), IconButton(tooltip: 'แชทใหม่', icon: const Icon(LucideIcons.messageSquarePlus, size: 20), onPressed: _busy ? null : _newChat)]),
+        trailing: managerPill(),
         child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Row(children: [
+              Expanded(child: OutlinedButton.icon(onPressed: _busy ? null : _openHistory, icon: const Icon(LucideIcons.history, size: 16), label: const Text('ประวัติการถาม'))),
+              const SizedBox(width: 8),
+              Expanded(child: OutlinedButton.icon(onPressed: _busy ? null : _newChat, icon: const Icon(LucideIcons.messageSquarePlus, size: 16), label: const Text('แชทใหม่'))),
+            ]),
+          ),
           Expanded(
             child: ListView(controller: _scroll, padding: const EdgeInsets.fromLTRB(16, 12, 16, 8), children: [
               if (_turns.isEmpty) ...[
