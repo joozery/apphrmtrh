@@ -4,7 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart' show MediaType;
 
-const apiBase = String.fromEnvironment('API_BASE', defaultValue: 'https://workhrapp.vercel.app');
+const apiBase = String.fromEnvironment('API_BASE', defaultValue: 'https://app.thrworker.com');
 const _storage = FlutterSecureStorage();
 
 class ApiException implements Exception {
