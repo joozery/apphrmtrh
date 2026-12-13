@@ -26,6 +26,40 @@ class _ChatState extends State<ManagerAiChatScreen> {
   final _scroll = ScrollController();
   bool _busy = false;
   String _error = '';
+  String _chatId = '';
+
+  @override
+  void initState() { super.initState(); _openHistory(auto: true); }
+
+  Future<void> _openHistory({bool auto = false}) async {
+    try {
+      final chats = await Api.managerAiChats();
+      if (!mounted || chats.isEmpty) { if (!auto && mounted) toast(context, 'ยังไม่มีประวัติการสนทนา'); return; }
+      if (auto) return;
+      final pick = await showModalBottomSheet<String>(
+        context: context,
+        showDragHandle: true,
+        builder: (c) => StatefulBuilder(builder: (c, setS) => SafeArea(child: ListView(shrinkWrap: true, children: [
+          const Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 8), child: Text('การสนทนาก่อนหน้า (เก็บ 30 วัน)', style: TextStyle(fontWeight: FontWeight.w700))),
+          for (final x in chats)
+            ListTile(
+              title: Text('${x['title']}', maxLines: 1, overflow: TextOverflow.ellipsis),
+              subtitle: Text('${x['updatedAt']}'.substring(0, 10), style: _muted),
+              trailing: IconButton(icon: const Icon(LucideIcons.trash2, size: 18), onPressed: () async { await Api.managerAiChatDelete('${x['id']}'); chats.remove(x); setS(() {}); if (_chatId == '${x['id']}') _newChat(); }),
+              onTap: () => Navigator.pop(c, '${x['id']}'),
+            ),
+        ]))),
+      );
+      if (pick == null) return;
+      final msgs = await Api.managerAiChatMessages(pick);
+      if (mounted) setState(() { _chatId = pick; _error = ''; _turns..clear()..addAll([for (final m in msgs) {'role': '${m['role']}', 'content': '${m['content']}'}]); });
+      _toEnd();
+    } on ApiException catch (e) {
+      if (mounted) toast(context, e.message);
+    }
+  }
+
+  void _newChat() => setState(() { _chatId = ''; _turns.clear(); _error = ''; });
 
   @override
   void dispose() { _text.dispose(); _scroll.dispose(); super.dispose(); }
@@ -37,12 +71,11 @@ class _ChatState extends State<ManagerAiChatScreen> {
   Future<void> _send(String q) async {
     final question = q.trim();
     if (question.isEmpty || _busy) return;
-    final history = List<Map<String, String>>.from(_turns);
     setState(() { _turns.add({'role': 'user', 'content': question}); _busy = true; _error = ''; _text.clear(); });
     _toEnd();
     try {
-      final a = await Api.managerAiChat(history, question);
-      if (mounted) setState(() => _turns.add({'role': 'assistant', 'content': a}));
+      final r = await Api.managerAiChat(_chatId, question);
+      if (mounted) setState(() { _chatId = '${r['chatId']}'; _turns.add({'role': 'assistant', 'content': '${r['answer']}'}); });
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
@@ -71,7 +104,7 @@ class _ChatState extends State<ManagerAiChatScreen> {
   @override
   Widget build(BuildContext context) => SubPage(
         title: 'ถามข้อมูลด้วย AI',
-        trailing: managerPill(),
+        trailing: Row(mainAxisSize: MainAxisSize.min, children: [IconButton(tooltip: 'ประวัติ', icon: const Icon(LucideIcons.history, size: 20), onPressed: _busy ? null : _openHistory), IconButton(tooltip: 'แชทใหม่', icon: const Icon(LucideIcons.messageSquarePlus, size: 20), onPressed: _busy ? null : _newChat)]),
         child: Column(children: [
           Expanded(
             child: ListView(controller: _scroll, padding: const EdgeInsets.fromLTRB(16, 12, 16, 8), children: [

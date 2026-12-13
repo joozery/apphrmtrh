@@ -141,7 +141,10 @@ class Api {
   static Future<Map<String, dynamic>> managerPayrollAiGenerate(String month) => _postLong('manager/payroll/ai', {'month': month});
   static Future<Map<String, dynamic>> managerAiSettings() async => Map<String, dynamic>.from(await _send('GET', 'manager/ai'));
   /// Asks the AI about the employee data. history = [{role: user|assistant, content}]. Counts as one AI call.
-  static Future<String> managerAiChat(List<Map<String, String>> history, String question) async => (await _postLong('manager/ai/chat', {'history': history, 'question': question}))['answer'] as String;
+  static Future<Map<String, dynamic>> managerAiChat(String chatId, String question) => _postLong('manager/ai/chat', {'chatId': chatId, 'question': question});
+  static Future<List> managerAiChats() async => (await _send('GET', 'manager/ai/chat'))['chats'] as List;
+  static Future<List> managerAiChatMessages(String id) async => (await _send('GET', 'manager/ai/chat?id=${Uri.encodeQueryComponent(id)}'))['messages'] as List;
+  static Future<void> managerAiChatDelete(String id) => _send('DELETE', 'manager/ai/chat?id=${Uri.encodeQueryComponent(id)}');
   static Future<Map<String, dynamic>> managerAiAction(Map<String, dynamic> body) => _postLong('manager/ai', body);
   /// POST that may wait on a third-party AI call (up to 90 s).
   static Future<Map<String, dynamic>> _postLong(String path, Map<String, dynamic> body) async {
