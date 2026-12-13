@@ -4,6 +4,7 @@ import '../core/api.dart';
 import 'login_screen.dart';
 import 'manager_announcements_screen.dart';
 import 'manager_behalf_screen.dart';
+import 'manager_chat_screen.dart';
 import 'manager_holidays_screen.dart';
 import 'manager_audit_screen.dart';
 import 'manager_documents_screen.dart';
@@ -48,6 +49,7 @@ class _MoreState extends State<ManagerMoreScreen> {
         _menu(context, [
           (LucideIcons.banknote, 'เงินเดือน', const ManagerPayrollScreen()),
           (LucideIcons.clipboardList, 'งานที่มอบหมาย', const ManagerTasksScreen()),
+          (LucideIcons.sparkles, 'ถามข้อมูลด้วย AI', const ManagerAiChatScreen()),
           (LucideIcons.userPen, 'บันทึกแทนพนักงาน', const ManagerBehalfScreen()),
           (LucideIcons.fileSpreadsheet, 'รายงาน Excel', const ManagerReportsScreen()),
           (LucideIcons.fileText, 'เอกสาร/หัวกระดาษ', const ManagerDocumentsScreen()),
