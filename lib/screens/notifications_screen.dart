@@ -88,11 +88,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   Api.readNotices(n['id'] as String).catchError((_) {});
                 }
                 if ((n['id'] as String).startsWith('an-')) { _showNews(n); return; }
-                final tab = _tabFor[n['href']];
+                final uri = Uri.tryParse(n['href'] as String);
+                final tab = _tabFor[uri?.path ?? n['href']];
+                const sub = {'advance': 0, 'leave': 1, 'fix': 2};
+                final subTab = sub[uri?.queryParameters['tab']];
+                if (subTab != null) requestsTab.value = subTab;
                 final nav = Navigator.of(context);
                 nav.pop();
                 if (tab != null) goToTab.value = tab;
-                if (n['href'] == '/tasks') nav.push(MaterialPageRoute(builder: (_) => const TasksScreen()));
+                if (uri?.path == '/tasks') nav.push(MaterialPageRoute(builder: (_) => const TasksScreen()));
               },
               child: Container(
                 margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(14),

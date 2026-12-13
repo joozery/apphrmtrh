@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../core/widgets.dart';
 import '../core/api.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
@@ -15,13 +16,22 @@ class RequestsScreen extends StatefulWidget {
   State<RequestsScreen> createState() => _RequestsScreenState();
 }
 
-class _RequestsScreenState extends State<RequestsScreen> {
+class _RequestsScreenState extends State<RequestsScreen> with SingleTickerProviderStateMixin {
+  late final TabController _tabs = TabController(length: 3, vsync: this);
   Map<String, dynamic>? _leaves;
   List<Map>? _requests;
   String? _error;
 
   @override
-  void initState() { super.initState(); _load(); }
+  void initState() { super.initState(); _load(); requestsTab.addListener(_onTab); _onTab(); }
+
+  void _onTab() {
+    final t = requestsTab.value;
+    if (t != null) { _tabs.index = t; requestsTab.value = null; }
+  }
+
+  @override
+  void dispose() { requestsTab.removeListener(_onTab); _tabs.dispose(); super.dispose(); }
 
   Future<void> _load() async {
     try {
@@ -37,20 +47,17 @@ class _RequestsScreenState extends State<RequestsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => DefaultTabController(
-        length: 3,
-        child: Column(children: [
+  Widget build(BuildContext context) => Column(children: [
           const Align(alignment: Alignment.centerLeft, child: PageTitle('ลา / เบิก')),
-          const TabBar(tabs: [Tab(text: 'เบิกเงินล่วงหน้า'), Tab(text: 'ลางาน'), Tab(text: 'แก้เวลา')]),
+          TabBar(controller: _tabs, tabs: const [Tab(text: 'เบิกเงินล่วงหน้า'), Tab(text: 'ลางาน'), Tab(text: 'แก้เวลา')]),
           Expanded(
             child: _error != null
                 ? Center(child: Text(_error!))
                 : _leaves == null
                     ? const Center(child: CircularProgressIndicator(color: brandInk))
-                    : TabBarView(children: [_advanceTab(), _leaveTab(), _fixTab()]),
+                    : TabBarView(controller: _tabs, children: [_advanceTab(), _leaveTab(), _fixTab()]),
           ),
-        ]),
-      );
+        ]);
 
   Widget _list(List<Widget> children) => RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 24), children: children));
   Widget _empty(String t) => Card(child: Padding(padding: const EdgeInsets.all(14), child: Text(t, style: const TextStyle(fontSize: 14, color: mutedText))));

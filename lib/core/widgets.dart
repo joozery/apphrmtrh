@@ -79,6 +79,9 @@ Future<void> refreshUnread() async {
 /// Set to a tab index to ask the Shell to switch tabs (used by notification taps).
 final goToTab = ValueNotifier<int?>(null);
 
+/// Sub-tab of the requests page (0 advance, 1 leave, 2 fix time) to open when jumping there from a notification.
+final requestsTab = ValueNotifier<int?>(null);
+
 const _shortMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 /// "9 ธ.ค. 2569" from "2026-12-09".
 String thaiShort(String ymd) {
