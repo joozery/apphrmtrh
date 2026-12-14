@@ -8,20 +8,23 @@ import 'doc_viewer.dart';
 
 const _certLabel = {'work': 'หนังสือรับรองการทำงาน', 'salary': 'หนังสือรับรองเงินเดือน'};
 
-/// "เอกสาร" tab: certificate / back-dated slip requests, request list, and payslips (opened as the web document).
+/// "เอกสาร" tab with two sub-tabs: payslips (and back-dated slip requests) and certificates (requests).
 class PayslipsScreen extends StatefulWidget {
   const PayslipsScreen({super.key});
   @override
   State<PayslipsScreen> createState() => _PayslipsScreenState();
 }
 
-class _PayslipsScreenState extends State<PayslipsScreen> {
+class _PayslipsScreenState extends State<PayslipsScreen> with SingleTickerProviderStateMixin {
+  late final TabController _tabs = TabController(length: 2, vsync: this);
   List? _slips;
   List<Map> _reqs = [];
   String? _error;
 
   @override
   void initState() { super.initState(); _load(); }
+  @override
+  void dispose() { _tabs.dispose(); super.dispose(); }
 
   Future<void> _load() async {
     try {
@@ -57,48 +60,51 @@ class _PayslipsScreenState extends State<PayslipsScreen> {
     if (_error != null) return Center(child: Text(_error!));
     if (_slips == null) return const Center(child: CircularProgressIndicator());
     final months = _slips!.map((s) => s['month'] as String).toSet();
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
-        const PageTitle('เอกสารของฉัน', flush: true),
-        Row(children: [
-          Expanded(child: FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFFF3B0), foregroundColor: brandInk, minimumSize: const Size(0, 46)),
-            onPressed: () => _sheet(const _CertForm()),
-            icon: const Icon(LucideIcons.award, size: 16), label: const Text('ขอหนังสือรับรอง'),
-          )),
-          const SizedBox(width: 8),
-          Expanded(child: FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFEDEDE8), foregroundColor: brandInk, minimumSize: const Size(0, 46)),
-            onPressed: () => _sheet(_SlipForm(months: _requestable)),
-            icon: const Icon(LucideIcons.history, size: 16), label: const Text('ขอสลิปย้อนหลัง'),
-          )),
+    final slipReqs = _reqs.where((r) => r['kind'] == 'slip').toList();
+    final certReqs = _reqs.where((r) => r['kind'] == 'certificate').toList();
+    Widget page(List<Widget> children) => RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 24), children: children));
+    Widget heading(String s) => Padding(padding: const EdgeInsets.only(top: 8, bottom: 8), child: Text(s, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)));
+    return Column(children: [
+      const Align(alignment: Alignment.centerLeft, child: PageTitle('เอกสารของฉัน')),
+      TabBar(controller: _tabs, tabs: const [Tab(text: 'สลิปเงินเดือน'), Tab(text: 'หนังสือรับรอง')]),
+      Expanded(
+        child: TabBarView(controller: _tabs, children: [
+          page([
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFEDEDE8), foregroundColor: brandInk, minimumSize: const Size(0, 46)),
+              onPressed: () => _sheet(_SlipForm(months: _requestable)),
+              icon: const Icon(LucideIcons.history, size: 16), label: const Text('ขอสลิปย้อนหลัง'),
+            ),
+            if (slipReqs.isNotEmpty) ...[heading('คำขอสลิป'), for (final r in slipReqs) _reqCard(r, months)],
+            heading('สลิปที่เปิดได้'),
+            if (_slips!.isEmpty) _box(const Text('ยังไม่มีสลิป สลิปจะแสดงเมื่อฝ่ายบุคคลปิดรอบเงินเดือน', style: TextStyle(fontSize: 13, color: mutedText))),
+            for (final s in _slips!.cast<Map>())
+              InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => _open('สลิป ${thaiMonth(s['month'] as String)}', '/print/slip/${s['month']}'),
+                child: _box(Row(children: [
+                  const Icon(LucideIcons.fileText, size: 18, color: Color(0xFF9A6700)),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(thaiMonth(s['month'] as String), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
+                  Text(baht(s['net'] as num), style: const TextStyle(fontSize: 13, color: mutedText)),
+                  const SizedBox(width: 6),
+                  const Icon(LucideIcons.chevronRight, size: 18, color: Color(0xFF9A9A94)),
+                ])),
+              ),
+          ]),
+          page([
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFFF3B0), foregroundColor: brandInk, minimumSize: const Size(0, 46)),
+              onPressed: () => _sheet(const _CertForm()),
+              icon: const Icon(LucideIcons.award, size: 16), label: const Text('ขอหนังสือรับรอง'),
+            ),
+            heading('คำขอหนังสือรับรอง'),
+            if (certReqs.isEmpty) _box(const Text('ยังไม่มีคำขอ กดปุ่มด้านบนเพื่อขอ HR จะพิจารณาและแจ้งผลในแอป', style: TextStyle(fontSize: 13, color: mutedText))),
+            for (final r in certReqs) _reqCard(r, months),
+          ]),
         ]),
-        if (_reqs.isNotEmpty) ...[
-          const SizedBox(height: 20),
-          const Text('คำขอเอกสาร', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          for (final r in _reqs) _reqCard(r, months),
-        ],
-        const SizedBox(height: 20),
-        const Text('สลิปเงินเดือน', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 8),
-        if (_slips!.isEmpty) _box(const Text('ยังไม่มีสลิป สลิปจะแสดงเมื่อฝ่ายบุคคลปิดรอบเงินเดือน', style: TextStyle(fontSize: 13, color: mutedText))),
-        for (final s in _slips!.cast<Map>())
-          InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: () => _open('สลิป ${thaiMonth(s['month'] as String)}', '/print/slip/${s['month']}'),
-            child: _box(Row(children: [
-              const Icon(LucideIcons.fileText, size: 18, color: Color(0xFF9A6700)),
-              const SizedBox(width: 10),
-              Expanded(child: Text(thaiMonth(s['month'] as String), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
-              Text(baht(s['net'] as num), style: const TextStyle(fontSize: 13, color: mutedText)),
-              const SizedBox(width: 6),
-              const Icon(LucideIcons.chevronRight, size: 18, color: Color(0xFF9A9A94)),
-            ])),
-          ),
-      ]),
-    );
+      ),
+    ]);
   }
 
   Widget _box(Widget child) => Container(
